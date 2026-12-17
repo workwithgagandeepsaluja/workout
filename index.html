@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pure Mass & Weight Tracker</title>
+    <title>Pure Mass &amp; Weight Tracker</title>
     <style>
         :root {
             --bg-color: #f0f2f5;
@@ -11,8 +11,17 @@
             --text-primary: #1f2937;
             --text-secondary: #6b7280;
             --accent: #2563eb;
+            --accent-bg: #eff6ff;
+            --success: #16a34a;
+            --success-hover: #15803d;
+            --success-bg: #dcfce7;
+            --rest: #d97706;
+            --rest-bg: #fef3c7;
+            --rest-border: #fcd34d;
+            --danger: #dc2626;
             --radius: 12px;
         }
+        * { box-sizing: border-box; }
         body {
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             background-color: var(--bg-color);
@@ -20,572 +29,1951 @@
             line-height: 1.6;
             margin: 0;
             padding: 20px;
-            max-width: 800px;
+            max-width: 820px;
             margin-left: auto;
             margin-right: auto;
         }
         h1, h2, h3 { letter-spacing: -0.025em; margin-top: 0; }
-        h1 { font-size: 1.8rem; margin-bottom: 2rem; }
+        h1 { font-size: 1.8rem; margin-bottom: 0; }
         h2 { color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.05em; font-size: 0.875rem; margin-bottom: 1rem; }
-        .container { display: flex; flex-direction: column; gap: 2rem; }
+        .container { display: flex; flex-direction: column; gap: 1.5rem; }
+
+        /* Header & compact Sheet sync bar */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .sync-bar {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .sync-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            background: #e5e7eb;
+            color: #374151;
+        }
+        .sync-status.ok { background: var(--success-bg); color: #166534; }
+        .sync-status.warn { background: var(--rest-bg); color: #92400e; }
+        .sync-status.err { background: #fee2e2; color: #991b1b; }
+        .sync-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            display: inline-block;
+        }
+        .icon-btn {
+            width: auto;
+            margin: 0;
+            padding: 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            background: #fff;
+            color: var(--text-primary);
+            border: 1px solid #d1d5db;
+            border-radius: 9999px;
+            cursor: pointer;
+        }
+        .icon-btn:hover { background: #f3f4f6; }
+
+        .sheet-config-panel {
+            display: none;
+            background: var(--card-bg);
+            border: 1px solid #dbeafe;
+            border-radius: var(--radius);
+            padding: 1rem 1.25rem;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+        .sheet-config-panel.open { display: block; }
+        .sheet-config-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .sheet-config-row input { flex: 1; min-width: 220px; font-size: 0.875rem; padding: 0.6rem 0.75rem; }
+        .sheet-config-row button { width: auto; margin: 0; padding: 0.6rem 1.1rem; font-size: 0.875rem; }
+        .sheet-hint { font-size: 0.8rem; color: var(--text-secondary); margin: 0.5rem 0 0; }
+
         .card {
             background: var(--card-bg);
             padding: 1.5rem;
             border-radius: var(--radius);
             box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
         }
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 0.75rem;
+            flex-wrap: wrap;
+        }
+        .card-head h2 { margin-bottom: 0; }
         .date-header { font-size: 1.5rem; font-weight: 800; margin-bottom: 0.25rem; }
-        .day-badge { display: inline-block; padding: 4px 12px; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; background: #dbeafe; color: var(--accent); margin-bottom: 1rem; }
-        .section-divider { border-top: 1px solid #e5e7eb; margin: 1.5rem 0; }
-        .exercise-item { display: flex; justify-content: space-between; align-items: flex-start; padding: 1rem 0; border-bottom: 1px solid #f3f4f6; gap: 12px; }
-        .exercise-item:last-child { border-bottom: none; }
-        .exercise-name { font-weight: 600; font-size: 1.05rem; }
-        .procedure { font-size: 0.875rem; color: #4b5563; margin-top: 4px; line-height: 1.45; max-width: 100%; word-wrap: break-word; overflow-wrap: break-word; }
-        .exercise-left { flex: 1; min-width: 0; }
-        .exercise-meta { color: var(--accent); font-weight: 600; font-size: 0.95rem; background: #eff6ff; padding: 4px 10px; border-radius: 6px; white-space: nowrap; }
-        .mandatory-tag { color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; margin-bottom: 0.5rem; display: block; }
-        .mandatory-block { background: #f8fafc; border: 1px solid #e2e8f0; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; }
+        .badge-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 1rem; }
+        .day-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            background: #dbeafe;
+            color: var(--accent);
+        }
+        .day-badge.rest { background: var(--rest-bg); color: #92400e; }
+        .day-badge.done { background: var(--success-bg); color: #166534; }
+
+        /* Rest recommendation banner */
+        .rest-banner {
+            display: none;
+            background: var(--rest-bg);
+            border: 1px solid var(--rest-border);
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            margin-bottom: 1rem;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .rest-banner.show { display: flex; }
+        .rest-banner.urgent {
+            background: #fff7ed;
+            border-color: #fb923c;
+        }
+        .rest-banner-text { flex: 1; min-width: 200px; }
+        .rest-banner-title { font-weight: 700; font-size: 0.92rem; color: #92400e; }
+        .rest-banner.urgent .rest-banner-title { color: #9a3412; }
+        .rest-banner-sub { font-size: 0.82rem; color: #78350f; margin-top: 2px; }
+        .rest-banner button {
+            width: auto;
+            margin: 0;
+            padding: 0.5rem 0.95rem;
+            font-size: 0.82rem;
+            background: #d97706;
+            color: #fff;
+            border-radius: 8px;
+        }
+        .rest-banner button:hover { background: #b45309; }
+
+        .section-divider { border-top: 1px solid #e5e7eb; margin: 1.25rem 0; }
+        .mandatory-tag {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            display: block;
+            letter-spacing: 0.04em;
+        }
         .input-group { margin-bottom: 1rem; }
-        .input-row { display: flex; gap: 1rem; flex-wrap: wrap;}
-        .input-row > div { flex: 1; min-width: 150px; }
-        label { display: block; font-size: 0.875rem; margin-bottom: 0.5rem; color: var(--text-secondary); font-weight: 500;}
-        input, select { width: 100%; padding: 0.75rem; border: 1px solid #d1d5db; border-radius: 8px; font-size: 1rem; box-sizing: border-box; background-color: #fff; color: var(--text-primary); transition: border-color 0.2s, box-shadow 0.2s; appearance: none; -webkit-appearance: none; -moz-appearance: none; box-shadow: none; }
-        select { background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%236b7280%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E'); background-repeat: no-repeat; background-position: right 1rem top 50%; background-size: 0.65rem auto; padding-right: 2.5rem; }
+        label { display: block; font-size: 0.875rem; margin-bottom: 0.4rem; color: var(--text-secondary); font-weight: 600; }
+        input, select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 1rem;
+            background-color: #fff;
+            color: var(--text-primary);
+            transition: border-color 0.2s, box-shadow 0.2s;
+            appearance: none;
+            -webkit-appearance: none;
+            -moz-appearance: none;
+        }
+        select {
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%236b7280%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13-5.4H18.4c-5%200-9.3%201.8-12.9%205.4A17.6%2017.6%200%200%200%200%2082.2c0%205%201.8%209.3%205.4%2012.9l128%20127.9c3.6%203.6%207.8%205.4%2012.8%205.4s9.2-1.8%2012.8-5.4L287%2095c3.5-3.5%205.4-7.8%205.4-12.8%200-5-1.9-9.2-5.5-12.8z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat;
+            background-position: right 1rem top 50%;
+            background-size: 0.65rem auto;
+            padding-right: 2.5rem;
+            font-weight: 600;
+        }
         input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1); }
-        button { background-color: var(--text-primary); color: #fff; border: none; padding: 0.75rem 1.5rem; border-radius: 8px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 0.5rem; transition: background-color 0.2s; }
+        button {
+            background-color: var(--text-primary);
+            color: #fff;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 0.5rem;
+            transition: background-color 0.2s, transform 0.08s;
+        }
         button:hover { background-color: #374151; }
-        button:disabled { background-color: #e5e7eb; color: #9ca3af; cursor: not-allowed; }
-        table { width: 100%; border-collapse: collapse; margin-top: 1rem; font-size: 0.9rem; }
-        th { text-align: left; color: var(--text-secondary); font-weight: 500; padding-bottom: 0.5rem; }
-        td { padding: 0.75rem 0; border-top: 1px solid #f3f4f6; }
-        .total-row { font-weight: 700; border-top: 2px solid #e5e7eb; font-size: 1rem; color: var(--text-primary);}
-        .result-box { background: #f0f9ff; border: 1px solid #b9e6fe; padding: 1rem; border-radius: 8px; margin-top: 1rem; display: none; }
-        .result-box.active { display: block; }
-        .stat-row { display: flex; justify-content: space-between; margin-bottom: 0.5rem; padding-bottom: 0.5rem; border-bottom: 1px dashed #b9e6fe; }
-        .stat-row:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
-        .stat-val { font-weight: 700; color: var(--accent); }
-        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
-        .calendar-header button { width: auto; padding: 0.4rem 0.8rem; margin: 0; background-color: transparent; color: var(--text-primary); border: 1px solid #d1d5db; font-size: 0.875rem;}
-        .calendar-header button:hover { background-color: #f3f4f6; }
-        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-top: 1rem;}
-        .calendar-day-header { color: var(--text-secondary); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.5rem;}
-        .calendar-day { background: #fff; border: 1px solid #e5e7eb; padding: 0.75rem 0; border-radius: 6px; color: var(--text-primary); font-size: 0.9rem; transition: 0.2s; position: relative; cursor:pointer;}
-        .calendar-day.completed { background: #eff6ff; border-color: var(--accent); color: var(--accent); font-weight: bold; }
-        .calendar-day.empty { background: transparent; border: none; }
-        .calendar-day.today { border: 2px solid var(--text-primary); }
-        .completed-dot { height: 6px; width: 6px; background-color: var(--accent); border-radius: 50%; display: inline-block; margin-top: 4px; }
-        /* Minimal additions — same style */
-        .timer-section { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: #f8fafc; border: 1px solid #e2e8f0; padding: 1rem; border-radius: 8px; margin-bottom: 1rem; flex-wrap: wrap; }
-        .timer-display { font-size: 2rem; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
-        .timer-controls { display: flex; gap: 8px; }
-        .timer-controls button { width: auto; margin: 0; padding: 0.5rem 1rem; font-size: 0.875rem; }
-        .timer-controls button.secondary { background: white; color: var(--text-primary); border: 1px solid #d1d5db; }
-        .timer-bar { height: 6px; background: #e5e7eb; border-radius: 9999px; overflow: hidden; margin-top: 0.5rem; }
-        .timer-bar-fill { height: 100%; background: var(--accent); width: 100%; transition: width 1s linear; }
-        .cat-filter { display: flex; gap: 6px; flex-wrap: wrap; margin: 1rem 0; }
+        button:active { transform: scale(0.99); }
+        button:disabled { background-color: #e5e7eb; color: #9ca3af; cursor: not-allowed; transform: none; }
+
+        /* Filter & Photo View toolbar */
+        .toolbar-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 0.75rem 0 0.25rem;
+        }
+        .cat-filter { display: flex; gap: 6px; flex-wrap: wrap; }
         .cat-btn { width: auto; padding: 0.4rem 0.9rem; font-size: 0.8rem; margin: 0; border-radius: 9999px; font-weight: 600; }
-        .cat-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+        .cat-btn.active { background: var(--accent); color: white; border: 1px solid var(--accent); }
         .cat-btn.inactive { background: white; color: var(--text-secondary); border: 1px solid #d1d5db; }
-        .exercise-category { font-size: 0.7rem; text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; }
+        .cat-btn.inactive:hover { background: #f3f4f6; }
+
+        .view-toggle {
+            display: inline-flex;
+            align-items: center;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            border-radius: 9999px;
+            padding: 2px;
+            gap: 2px;
+        }
+        .view-btn {
+            width: auto;
+            margin: 0;
+            padding: 0.3rem 0.7rem;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+        }
+        .view-btn:hover { background: #e2e8f0; color: var(--text-primary); }
+        .view-btn.active {
+            background: #ffffff;
+            color: var(--text-primary);
+            box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+        }
+
+        /* Exercise items with inline reference photos */
+        .exercise-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 1rem 0;
+            border-bottom: 1px solid #f3f4f6;
+            gap: 14px;
+        }
+        .exercise-item:last-child { border-bottom: none; }
+
+        .ex-thumb-wrap {
+            flex-shrink: 0;
+            width: 132px;
+            height: 100px;
+            border-radius: 10px;
+            border: 1px solid #e2e8f0;
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.4s ease-in-out infinite;
+            overflow: hidden;
+            position: relative;
+            cursor: zoom-in;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .ex-thumb-wrap:hover {
+            border-color: #93c5fd;
+            box-shadow: 0 4px 10px rgba(37, 99, 235, 0.12);
+            background-color: #f8fafc;
+        }
+        .ex-thumb-wrap.loaded,
+        .ex-thumb-wrap.failed {
+            animation: none;
+            background: #f8fafc;
+        }
+        .ex-thumb-wrap.failed {
+            cursor: pointer;
+            border-style: dashed;
+            border-color: #cbd5e1;
+        }
+        .ex-thumb-wrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            opacity: 0;
+            transition: opacity 0.25s ease;
+            padding: 3px;
+        }
+        .ex-thumb-wrap.loaded img { opacity: 1; }
+        .thumb-badge {
+            position: absolute;
+            right: 5px;
+            bottom: 5px;
+            background: rgba(15, 23, 42, 0.72);
+            color: #fff;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 6px;
+            border-radius: 5px;
+            line-height: 1.25;
+            pointer-events: none;
+        }
+        .thumb-play-overlay {
+            position: absolute;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: rgba(15, 23, 42, 0.78);
+            color: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+            pointer-events: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.28);
+        }
+        .thumb-fallback {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 3px;
+            color: #64748b;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 6px;
+            line-height: 1.25;
+        }
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        /* Large stacked photo mode */
+        .photo-large .exercise-item {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 10px;
+            padding: 1.15rem 0;
+        }
+        .photo-large .ex-thumb-wrap {
+            width: 100%;
+            height: 235px;
+            border-radius: 12px;
+        }
+        .photo-large .exercise-row-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        /* Hidden photo mode */
+        .photo-hidden .ex-thumb-wrap { display: none; }
+
+        .exercise-row-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            flex: 1;
+            min-width: 0;
+        }
+        .exercise-left { flex: 1; min-width: 0; }
+        .exercise-name { font-weight: 600; font-size: 1.02rem; }
+        .exercise-sub { font-size: 0.78rem; color: var(--text-secondary); margin-top: 2px; }
+        .procedure { font-size: 0.875rem; color: #4b5563; margin-top: 4px; line-height: 1.45; overflow-wrap: break-word; }
+        .exercise-meta {
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.88rem;
+            background: var(--accent-bg);
+            padding: 5px 10px;
+            border-radius: 6px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .exercise-category {
+            font-size: 0.68rem;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
         .cat-equipment { background: #dbeafe; color: var(--accent); }
-        .cat-no-equipment { background: #dcfce7; color: #15803d; }
-        .cat-alternative { background: #fef3c7; color: #92400e; }
-        .video-link { font-size: 0.8rem; color: var(--accent); font-weight: 600; cursor: pointer; background: #eff6ff; padding: 4px 8px; border-radius: 6px; border: 1px solid #dbeafe; display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; text-decoration: none; }
+        .cat-no-equipment { background: var(--success-bg); color: #15803d; }
+        .cat-alternative { background: var(--rest-bg); color: #92400e; }
+
+        .ex-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-top: 7px;
+        }
+        .video-link {
+            font-size: 0.79rem;
+            color: var(--accent);
+            font-weight: 600;
+            cursor: pointer;
+            background: var(--accent-bg);
+            padding: 4px 9px;
+            border-radius: 6px;
+            border: 1px solid #dbeafe;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin: 0;
+            text-decoration: none;
+            width: auto;
+        }
         .video-link:hover { background: #dbeafe; }
-        #videoModal { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(4px); z-index: 100; padding: 20px; align-items: center; justify-content: center; }
+        .video-link.secondary {
+            background: #fff;
+            color: var(--text-primary);
+            border-color: #d1d5db;
+        }
+        .video-link.secondary:hover { background: #f3f4f6; }
+
+        /* Rest day card interior */
+        .rest-day-panel {
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            color: #475569;
+            margin: 0.5rem 0 1rem;
+        }
+        .rest-day-panel h3 { color: var(--text-primary); margin-bottom: 0.35rem; font-size: 1.15rem; }
+        .rest-day-panel p { margin: 0; font-size: 0.9rem; }
+
+        /* Giant Workout Complete Button */
+        .giant-complete-btn {
+            width: 100%;
+            min-height: 82px;
+            padding: 1.25rem 1.5rem;
+            margin-top: 1.25rem;
+            border-radius: 14px;
+            background: var(--success);
+            color: #ffffff;
+            font-size: 1.35rem;
+            font-weight: 800;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            box-shadow: 0 8px 18px rgba(22, 163, 74, 0.28);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            line-height: 1.2;
+        }
+        .giant-complete-btn:hover { background: var(--success-hover); }
+        .giant-complete-btn .btn-sub {
+            font-size: 0.82rem;
+            font-weight: 500;
+            letter-spacing: 0;
+            text-transform: none;
+            opacity: 0.92;
+        }
+        .giant-complete-btn.rest-mode {
+            background: var(--rest);
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.28);
+        }
+        .giant-complete-btn.rest-mode:hover { background: #b45309; }
+        .giant-complete-btn.switch-mode {
+            background: var(--accent);
+            box-shadow: 0 8px 18px rgba(37, 99, 235, 0.24);
+        }
+        .giant-complete-btn.switch-mode:hover { background: #1d4ed8; }
+        .giant-complete-btn.is-done,
+        .giant-complete-btn.is-done:disabled {
+            background: var(--success-bg);
+            color: #166534;
+            border: 2px solid #86efac;
+            box-shadow: none;
+            cursor: default;
+        }
+        .giant-complete-btn.is-done.rest-logged,
+        .giant-complete-btn.is-done.rest-logged:disabled {
+            background: var(--rest-bg);
+            color: #92400e;
+            border: 2px solid var(--rest-border);
+        }
+        .completed-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-top: 0.75rem;
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            flex-wrap: wrap;
+        }
+        .link-btn {
+            background: none;
+            border: none;
+            color: var(--danger);
+            padding: 2px 4px;
+            margin: 0;
+            width: auto;
+            font-size: 0.82rem;
+            font-weight: 600;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+        .link-btn:hover { background: none; opacity: 0.8; }
+
+        /* Weekly tracker stats strip */
+        .stats-strip {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 1.25rem;
+        }
+        .stat-chip {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.65rem 0.75rem;
+            text-align: center;
+        }
+        .stat-chip-val {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+        .stat-chip-lbl {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* Calendar */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; }
+        .calendar-header button {
+            width: auto;
+            padding: 0.4rem 0.8rem;
+            margin: 0;
+            background-color: transparent;
+            color: var(--text-primary);
+            border: 1px solid #d1d5db;
+            font-size: 0.875rem;
+        }
+        .calendar-header button:hover { background-color: #f3f4f6; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center; margin-top: 0.5rem; }
+        .calendar-day-header { color: var(--text-secondary); font-size: 0.75rem; font-weight: 700; text-transform: uppercase; margin-bottom: 0.35rem; }
+        .calendar-day {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            padding: 0.65rem 0;
+            border-radius: 6px;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            transition: 0.15s;
+            cursor: pointer;
+            min-height: 46px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+        .calendar-day:hover:not(.empty) { border-color: #93c5fd; }
+        .calendar-day.completed { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); font-weight: 700; }
+        .calendar-day.rest-day { background: var(--rest-bg); border-color: var(--rest-border); color: #92400e; font-weight: 700; }
+        .calendar-day.empty { background: transparent; border: none; cursor: default; }
+        .calendar-day.today { border: 2px solid var(--text-primary); }
+        .calendar-day.selected { box-shadow: 0 0 0 2px var(--accent); }
+        .completed-dot { height: 6px; width: 6px; background-color: var(--accent); border-radius: 50%; display: inline-block; }
+        .rest-dot { height: 6px; width: 6px; background-color: var(--rest); border-radius: 50%; display: inline-block; }
+        .cal-legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 0.85rem;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
+        .cal-legend span { display: inline-flex; align-items: center; gap: 5px; }
+        .legend-swatch { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+        .day-detail-box {
+            display: none;
+            margin-top: 1rem;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 0.9rem 1rem;
+            font-size: 0.875rem;
+        }
+        .day-detail-box.show { display: block; }
+        .day-detail-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 0.25rem; }
+
+        /* Empty / loading state */
+        .empty-state {
+            text-align: center;
+            padding: 1.75rem 1rem;
+            color: var(--text-secondary);
+            font-size: 0.92rem;
+        }
+
+        /* Media Zoom Lightbox Modal */
+        #videoModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.72);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            padding: 16px;
+            align-items: center;
+            justify-content: center;
+        }
         #videoModal.open { display: flex; }
-        .modal-inner { background: white; border-radius: 12px; max-width: 720px; width: 100%; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2); }
-        .modal-head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid #e5e7eb; }
-        .modal-body { aspect-ratio: 16/9; background: black; position: relative; }
+        .modal-inner {
+            background: white;
+            border-radius: 14px;
+            max-width: 780px;
+            width: 100%;
+            max-height: 92vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
+        }
+        .modal-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 0.85rem 1.2rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .modal-head-info { min-width: 0; }
+        .modal-head-info h3 { font-size: 1rem; font-weight: 700; margin: 0; overflow-wrap: break-word; }
+        .modal-head-sub { font-size: 0.78rem; color: var(--accent); font-weight: 600; margin-top: 1px; }
+        .modal-head-controls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .modal-nav-btn {
+            width: auto;
+            margin: 0;
+            padding: 0.35rem 0.7rem;
+            background: #f8fafc;
+            color: var(--text-primary);
+            border: 1px solid #d1d5db;
+            font-size: 0.85rem;
+            border-radius: 8px;
+        }
+        .modal-nav-btn:hover:not(:disabled) { background: #e2e8f0; }
+        .modal-counter {
+            font-size: 0.76rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            padding: 0 4px;
+            white-space: nowrap;
+        }
+        .modal-body {
+            min-height: 280px;
+            max-height: 60vh;
+            background: #f8fafc;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: pan-y;
+        }
+        .modal-body.video-mode {
+            aspect-ratio: 16 / 9;
+            background: #0f172a;
+        }
         .modal-body video, .modal-body iframe { width: 100%; height: 100%; border: 0; display: block; }
-        .modal-foot { padding: 1rem 1.25rem; }
-        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: var(--text-primary); color: white; padding: 0.75rem 1.25rem; border-radius: 9999px; font-size: 0.875rem; font-weight: 600; z-index: 200; opacity: 0; transition: all 0.4s cubic-bezier(0.16,1,0.3,1); pointer-events: none; }
+        .modal-body img { max-width: 100%; max-height: 58vh; width: auto; height: auto; object-fit: contain; display: block; padding: 10px; }
+        .modal-fallback-box {
+            display: none;
+            padding: 2rem;
+            text-align: center;
+            color: #475569;
+            font-size: 0.9rem;
+        }
+        .modal-body.video-mode .modal-fallback-box { color: #e5e7eb; }
+        .modal-foot { padding: 0.95rem 1.2rem; border-top: 1px solid #f1f5f9; }
+        .modal-links { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text-primary);
+            color: white;
+            padding: 0.75rem 1.25rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.35s cubic-bezier(0.16,1,0.3,1);
+            pointer-events: none;
+            max-width: 92vw;
+            text-align: center;
+        }
         .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+        @media (max-width: 560px) {
+            body { padding: 12px; }
+            .card { padding: 1.15rem; }
+            .exercise-item { gap: 10px; }
+            .ex-thumb-wrap { width: 98px; height: 84px; }
+            .photo-large .ex-thumb-wrap { height: 210px; }
+            .exercise-row-content { flex-direction: column; gap: 6px; }
+            .exercise-meta { align-self: flex-start; font-size: 0.82rem; padding: 3px 8px; }
+            .giant-complete-btn { font-size: 1.2rem; min-height: 76px; }
+            .stats-strip { gap: 6px; }
+            .stat-chip { padding: 0.55rem 0.4rem; }
+            .stat-chip-val { font-size: 1rem; }
+            .stat-chip-lbl { font-size: 0.65rem; }
+            .modal-body img { max-height: 50vh; }
+            .modal-counter { display: none; }
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <header><h1>Pure Mass & Weight Tracker</h1></header>
+        <header>
+            <h1>Pure Mass &amp; Weight Tracker</h1>
+            <div class="sync-bar">
+                <span id="sync-status" class="sync-status"><span class="sync-dot"></span><span id="sync-status-text">Connecting...</span></span>
+                <button type="button" id="sync-now-btn" class="icon-btn" title="Refresh data from Google Sheet">&#8635; Sync</button>
+                <button type="button" id="sheet-config-btn" class="icon-btn" title="Set Google Apps Script Web App URL">&#9881; Sheet</button>
+            </div>
+        </header>
+
+        <div id="sheet-config-panel" class="sheet-config-panel">
+            <label for="script-url-input" style="margin-bottom:0;">Google Apps Script Web App URL (ends with <code>/exec</code>)</label>
+            <div class="sheet-config-row">
+                <input type="url" id="script-url-input" placeholder="https://script.google.com/macros/s/.../exec">
+                <button type="button" id="save-script-url-btn">Save &amp; Sync</button>
+            </div>
+            <p class="sheet-hint">
+                Open your <strong>Workout History</strong> Google Sheet &rarr; <strong>Extensions &rarr; Apps Script</strong>, paste <code>Code.gs</code>, deploy as a <strong>Web app</strong> (Execute as: <em>Me</em>, Access: <em>Anyone</em>), then paste that URL here (or directly into <code>GOOGLE_SCRIPT_URL</code> inside this file).
+            </p>
+        </div>
 
         <section class="card" id="workout-card">
-            <h2>Today's Protocol</h2>
-
-            <div class="timer-section">
-                <div>
-                    <div class="mandatory-tag" style="margin-bottom:2px;">Session Timer • 90 Min Limit</div>
-                    <div class="timer-display" id="timer-display">90:00</div>
-                    <div class="timer-bar"><div class="timer-bar-fill" id="timer-bar-fill"></div></div>
-                </div>
-                <div class="timer-controls">
-                    <button id="timer-start">▶ Start</button>
-                    <button id="timer-pause" class="secondary">⏸ Pause</button>
-                    <button id="timer-reset" class="secondary">↺ Reset</button>
-                </div>
+            <div class="card-head">
+                <h2>Today's Protocol</h2>
+                <span id="week-badge" style="font-size:0.78rem; color:var(--text-secondary); font-weight:600;"></span>
             </div>
 
             <div id="date-display" class="date-header"></div>
-            <div id="day-badge" class="day-badge"></div>
+            <div class="badge-row">
+                <div id="day-badge" class="day-badge">Loading...</div>
+            </div>
+
+            <div id="rest-banner" class="rest-banner">
+                <div class="rest-banner-text">
+                    <div id="rest-banner-title" class="rest-banner-title"></div>
+                    <div id="rest-banner-sub" class="rest-banner-sub"></div>
+                </div>
+                <button type="button" id="switch-rest-btn">Switch to Rest Day</button>
+            </div>
 
             <div class="input-group">
-                <label for="workout-type-select">Workout Type</label>
+                <label for="workout-type-select">Workout Type (choose anytime)</label>
                 <select id="workout-type-select"></select>
             </div>
 
-            <div class="cat-filter" id="category-filter">
-                <button data-cat="all" class="cat-btn active">All</button>
-                <button data-cat="equipment" class="cat-btn inactive">With Equipment</button>
-                <button data-cat="no-equipment" class="cat-btn inactive">No Equipment</button>
-                <button data-cat="alternative" class="cat-btn inactive">Alternative</button>
+            <div class="toolbar-row" id="exercise-toolbar">
+                <div class="cat-filter" id="category-filter">
+                    <button type="button" data-cat="all" class="cat-btn active">All</button>
+                    <button type="button" data-cat="equipment" class="cat-btn inactive">With Equipment</button>
+                    <button type="button" data-cat="no-equipment" class="cat-btn inactive">No Equipment</button>
+                    <button type="button" data-cat="alternative" class="cat-btn inactive">Alternative</button>
+                </div>
+                <div class="view-toggle" id="photo-view-toggle" aria-label="Reference picture display mode">
+                    <button type="button" data-view="side" class="view-btn active" title="Show thumbnail beside each exercise">Side</button>
+                    <button type="button" data-view="large" class="view-btn" title="Show large photo above each exercise">Large</button>
+                    <button type="button" data-view="hidden" class="view-btn" title="Hide inline photos">Hide</button>
+                </div>
             </div>
 
-            <div id="workout-content">
-                <span class="mandatory-tag">Mass Building Rules</span>
-                <div class="mandatory-block">
-                    <div class="exercise-item"><span class="exercise-name">Intensity</span><span class="exercise-meta">Absolute Muscle Failure</span></div>
-                    <div class="exercise-item"><span class="exercise-name">Creatine Target</span><span class="exercise-meta">10-20g (Load) or 5g (Maint)</span></div>
-                    <div class="exercise-item"><span class="exercise-name">Hydration</span><span class="exercise-meta">4 Liters Minimum</span></div>
-                </div>
-                <div class="section-divider"></div>
-                <span class="mandatory-tag" id="split-focus">Working Sets</span>
-                <div id="daily-exercises"></div>
-                <button id="complete-btn">Mark Workout Complete ✅</button>
+            <div class="section-divider"></div>
+            <span class="mandatory-tag" id="split-focus">Working Sets</span>
+            <div id="daily-exercises"></div>
+
+            <button type="button" id="complete-btn" class="giant-complete-btn">
+                <span id="complete-btn-label">&#9989; Workout Complete</span>
+                <span id="complete-btn-sub" class="btn-sub">Loading workouts from Google Sheet...</span>
+            </button>
+
+            <div id="completed-actions" class="completed-actions" style="display:none;">
+                <span id="completed-meta"></span>
+                <button type="button" id="undo-today-btn" class="link-btn">Undo today's entry</button>
             </div>
         </section>
 
         <section class="card">
             <h2>Workout History</h2>
+
+            <div class="stats-strip">
+                <div class="stat-chip">
+                    <div class="stat-chip-val" id="stat-streak">0 days</div>
+                    <div class="stat-chip-lbl">Current Streak</div>
+                </div>
+                <div class="stat-chip">
+                    <div class="stat-chip-val" id="stat-week-workouts">0 / 5</div>
+                    <div class="stat-chip-lbl">Week Workouts</div>
+                </div>
+                <div class="stat-chip">
+                    <div class="stat-chip-val" id="stat-week-rest">0 / 2</div>
+                    <div class="stat-chip-lbl">Week Rest Days</div>
+                </div>
+            </div>
+
             <div class="calendar-header">
-                <button id="prev-month">&#8592; Prev</button>
+                <button type="button" id="prev-month">&#8592; Prev</button>
                 <h3 id="cal-month-year" style="margin: 0; font-size: 1.1rem;"></h3>
-                <button id="next-month">Next &#8594;</button>
+                <button type="button" id="next-month">Next &#8594;</button>
             </div>
             <div class="calendar-grid" id="calendar-grid"></div>
-        </section>
 
-        <section class="card">
-            <h2>Budget Mass Food Log</h2>
-            <div class="input-row">
-                <div class="input-group" style="flex: 2;">
-                    <label>Dairy-Free Meals & Ingredients</label>
-                    <select id="food-select">
-                        <option value="pb_shake">The 900-Cal Vegan PB Shake</option>
-                        <option value="chana_aloo">Meal: Kala Chana + Aloo + Oil</option>
-                        <option value="soya_rice">Meal: Soya Chunks (50g) + White Rice</option>
-                        <option disabled>──────────</option>
-                        <option value="soya">Soya Chunks (50g dry)</option>
-                        <option value="chana">Kala Chana (1 bowl boiled)</option>
-                        <option value="peanut_butter">Peanut Butter (1 Tbsp)</option>
-                        <option value="rice">White Rice (1 Cup Cooked)</option>
-                        <option value="banana">Banana (1 medium)</option>
-                        <option value="potato">Boiled Potato (1 medium)</option>
-                        <option value="oil">Mustard/Olive Oil (1 Tbsp)</option>
-                        <option value="eggs">Boiled Eggs (3 whole)</option>
-                    </select>
-                </div>
-                <div class="input-group"><label>Quantity</label><input type="number" id="food-amount" value="1"></div>
+            <div class="cal-legend">
+                <span><span class="legend-swatch" style="background:var(--accent-bg); border:1px solid var(--accent);"></span>Workout</span>
+                <span><span class="legend-swatch" style="background:var(--rest-bg); border:1px solid var(--rest-border);"></span>Rest Day</span>
+                <span><span class="legend-swatch" style="background:#fff; border:2px solid var(--text-primary);"></span>Today</span>
             </div>
-            <button onclick="addFood()">Add Entry</button>
-            <table id="food-table"><thead><tr><th>Item</th><th>Qty</th><th>Cals</th><th>Prot</th></tr></thead><tbody id="food-list"></tbody><tfoot><tr class="total-row"><td>Total</td><td></td><td id="total-cals">0</td><td id="total-prot">0</td></tr></tfoot></table>
-        </section>
 
-        <section class="card">
-            <h2>Bulking Calculator</h2>
-            <div class="input-row">
-                <div class="input-group"><label>Current Weight (kg)</label><input type="number" id="weight" value="49"></div>
-                <div class="input-group"><label>Target Weight (kg)</label><input type="number" id="target-weight" value="60"></div>
-            </div>
-            <div class="input-row">
-                <div class="input-group"><label>Height (cm)</label><input type="number" id="height" value="180"></div>
-                <div class="input-group"><label>Age</label><input type="number" id="age" value="20"></div>
-            </div>
-            <div class="input-group">
-                <label>Activity Level</label>
-                <select id="activity"><option value="1.2">Sedentary (Student/Desk Job)</option><option value="1.375" selected>Moderate (Training 3-4 days)</option><option value="1.55">High (Training 6-7 days)</option></select>
-            </div>
-            <button onclick="calculateNeeds()">Calculate Bulking Needs</button>
-            <div id="needs-result" class="result-box"><div class="stat-row"><span>Daily Calories (Surplus):</span><span class="stat-val" id="cal-result">--</span></div><div class="stat-row"><span>Protein Goal:</span><span class="stat-val" id="prot-result">--</span></div><div class="stat-row"><span>Liquid Goal (Water):</span><span class="stat-val" id="water-result">--</span></div></div>
+            <div id="day-detail-box" class="day-detail-box"></div>
         </section>
     </div>
 
-    <div id="videoModal">
+    <div id="videoModal" role="dialog" aria-modal="true" aria-labelledby="videoTitle">
         <div class="modal-inner">
-            <div class="modal-head"><h3 id="videoTitle" style="font-size:1rem; font-weight:600; margin:0;">Exercise Demo</h3><button onclick="closeVideoModal()" style="width:auto; margin:0; background:white; color:var(--text-primary); border:1px solid #d1d5db; padding:0.4rem 0.8rem;">✕</button></div>
-            <div class="modal-body"><video id="videoPlayer" controls playsinline style="display:none;"></video><iframe id="ytFrame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe><div id="videoFallback" style="display:none; padding:2rem; text-align:center; color:white;">Video file not found.</div></div>
-            <div class="modal-foot"><p id="videoDesc" style="font-size:0.875rem; color:var(--text-secondary); margin:0 0 0.75rem;"></p><a id="videoLink" target="_blank" class="video-link">Open on YouTube ↗</a></div>
+            <div class="modal-head">
+                <div class="modal-head-info">
+                    <h3 id="videoTitle">Exercise Reference</h3>
+                    <div id="modalSetsSub" class="modal-head-sub"></div>
+                </div>
+                <div class="modal-head-controls">
+                    <button type="button" id="prevExBtn" class="modal-nav-btn" aria-label="Previous exercise">&#8592;</button>
+                    <span id="modalCounter" class="modal-counter"></span>
+                    <button type="button" id="nextExBtn" class="modal-nav-btn" aria-label="Next exercise">&#8594;</button>
+                    <button type="button" id="closeModalBtn" class="modal-nav-btn" aria-label="Close modal">&#10005;</button>
+                </div>
+            </div>
+            <div id="modalBody" class="modal-body">
+                <img id="imgPreview" alt="Exercise reference" referrerpolicy="no-referrer" style="display:none;">
+                <video id="videoPlayer" controls playsinline style="display:none;"></video>
+                <iframe id="ytFrame" style="display:none;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                <div id="videoFallback" class="modal-fallback-box">Preview unavailable directly. Open the source image or search proper form on YouTube below.</div>
+            </div>
+            <div class="modal-foot">
+                <p id="videoDesc" style="font-size:0.875rem; color:var(--text-secondary); margin:0 0 0.75rem;"></p>
+                <div class="modal-links">
+                    <button type="button" id="modalModeSwitchBtn" class="video-link secondary" style="display:none;"></button>
+                    <a id="videoLink" target="_blank" rel="noopener noreferrer" class="video-link">Search Form Video on YouTube &#8599;</a>
+                    <a id="origLink" target="_blank" rel="noopener noreferrer" class="video-link secondary" style="display:none;">Open Full Image &#8599;</a>
+                </div>
+            </div>
         </div>
     </div>
+
     <div id="toast" class="toast"></div>
 
 <script>
-    // ===== 1. EMBEDDED GOOGLE SHEET LINK — directly in code =====
-    const GOOGLE_SCRIPT_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTEudkIMaANO23Vw6IWAhPcBzX9ok08MBP-sBlcfvNxvVob9XPYAJYOQKPKriW3XInR1JKcTnf4AK2u/pubhtml";
+    // =========================================================================
+    // 1. GOOGLE SHEETS LINK CONFIGURATION
+    // Paste your deployed Google Apps Script Web App URL (ends with /exec) below
+    // OR click the "⚙ Sheet" button on the page to save it directly in your browser.
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = "";
 
-    const LS_TIMER = 'massTimer_v2';
-    const LS_CATEGORY = 'massCategory_v2';
+    // Read-only fallback derived from your existing published sheet link
+    // (loads the Workouts tab automatically even before Apps Script is connected).
+    const PUBLISHED_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTEudkIMaANO23Vw6IWAhPcBzX9ok08MBP-sBlcfvNxvVob9XPYAJYOQKPKriW3XInR1JKcTnf4AK2u/pub?output=csv";
 
-    const foodDB = {
-        pb_shake: { name: "900-Cal Vegan Shake", unit: "batch", cal: 900, pro: 25 },
-        chana_aloo: { name: "Chana + Aloo + Oil", unit: "meal", cal: 450, pro: 15 },
-        soya_rice: { name: "Soya Chunks + Rice", unit: "meal", cal: 600, pro: 30 },
-        soya: { name: "Soya Chunks", unit: "x50g", cal: 170, pro: 26 },
-        chana: { name: "Kala Chana", unit: "bowl", cal: 200, pro: 10 },
-        peanut_butter: { name: "Peanut Butter", unit: "tbsp", cal: 95, pro: 4 },
-        rice: { name: "White Rice", unit: "cup", cal: 200, pro: 4 },
-        banana: { name: "Banana", unit: "pc", cal: 105, pro: 1.3 },
-        potato: { name: "Boiled Potato", unit: "pc", cal: 130, pro: 3 },
-        oil: { name: "Cooking Oil", unit: "tbsp", cal: 120, pro: 0 },
-        eggs: { name: "Boiled Eggs", unit: "x3", cal: 210, pro: 18 }
-    };
+    // Target weekly cadence: 5 training days + 2 rest days per week
+    const TARGET_REST_DAYS_PER_WEEK = 2;
+    const TARGET_WORKOUTS_PER_WEEK = 5;
+    const REST_VALUE = "__REST__";
 
-    const workouts = [
-        {
-            name: "Day 1", focus: "Chest & Triceps", type: "Push - Chest & Triceps",
-            exercises: [
-                { name: "Barbell Bench Press", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell, Bench", video: "videos/bench-press.mp4", videoUrl: "https://www.youtube.com/watch?v=rT7DgCr-3pg", procedure: "Flat bench, feet planted. Grip slightly wider than shoulder. Lower to mid-chest, elbows 45°, pause, press explosively." },
-                { name: "Dumbbell Incline - Angle Pushup", sets: "3 Sets", reps: "8-12", category: "alternative", equipment: "Dumbbells, Incline", alternativeFor: "Barbell Bench Press", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=SrqOu55lrYU", procedure: "Incline variation for upper chest. Hands on dumbbells for deficit." },
-                { name: "Dumbbell Flat Flyes", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=J2Dn9ul3u0s", procedure: "Slight elbow bend, chest stretch, squeeze back." },
-                { name: "Barbell Skull Crushers", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/watch?v=ir5PsbniVSc", procedure: "Lying triceps extension, elbows tucked." },
-                { name: "Dumbbell Overhead Tricep Extention", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbell", video: "videos/overhead-tricep.mp4", videoUrl: "https://www.youtube.com/watch?v=goaR4a3uNRE", procedure: "Overhead single dumbbell, elbows close." },
-                { name: "Close Grip Bench Press", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/close-grip-bench.mp4", videoUrl: "https://www.youtube.com/watch?v=nEF0bv2FW94" },
-                { name: "Bench-Supported Barbell Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Barbell", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=qM6X6aOIs24" },
-                { name: "Dumbbell Reverse Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=-2T0PdT0ZDQ" },
-                { name: "The Static Hold / Crush Grip", sets: "3 Sets", reps: "30-45 sec", category: "no-equipment", equipment: "Plates", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/results?search_query=Crush+Grip+Static+Hold" }
-            ]
-        },
-        {
-            name: "Day 2", focus: "Back & Biceps",
-            exercises: [
-                { name: "Pull-ups", sets: "3 Sets", reps: "8-12", category: "no-equipment", equipment: "Bar", video: "videos/pull-ups.mp4", videoUrl: "https://www.youtube.com/watch?v=eGo4IYlbE5g" },
-                { name: "Barbell Bent - Over Rows", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/bent-over-row.mp4", videoUrl: "https://www.youtube.com/watch?v=FWJR5Ve8bnQ" },
-                { name: "Dumbbell Pullovers", sets: "3 Sets", reps: "8-12", category: "alternative", equipment: "Dumbbell", alternativeFor: "Lat Pulldown", video: "videos/pullovers.mp4", videoUrl: "https://www.youtube.com/watch?v=4V1uXVX1zIk" },
-                { name: "Strict Barbell Curls", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/barbell-curls.mp4", videoUrl: "https://www.youtube.com/watch?v=LY1V6rSe6XU" },
-                { name: "Dumbbell Hammer Curls", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/hammer-curls.mp4", videoUrl: "https://www.youtube.com/watch?v=TwD-YGVP4Bk" },
-                { name: "Deadlift", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/deadlift.mp4", videoUrl: "https://www.youtube.com/watch?v=ytGaGIn3SjE" },
-                { name: "Preacher Curl", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Preacher Bench", video: "videos/preacher-curl.mp4", videoUrl: "https://www.youtube.com/watch?v=CPD-j88Fe2E" },
-                { name: "Dumbbell Curls", sets: "3 Sets", reps: "8-12", category: "alternative", equipment: "Dumbbells", alternativeFor: "Barbell Curl", video: "videos/barbell-curls.mp4", videoUrl: "https://www.youtube.com/watch?v=sqNwDkJlVHg" },
-                { name: "Bench-Supported Barbell Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Barbell", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=qM6X6aOIs24" },
-                { name: "Dumbbell Reverse Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=-2T0PdT0ZDQ" },
-                { name: "The Static Hold / Crush Grip", sets: "3 Sets", reps: "30-45 sec", category: "no-equipment", equipment: "Plates", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/results?search_query=Static+Hold" }
-            ]
-        },
-        {
-            name: "Day 3", focus: "Shoulders & Legs",
-            exercises: [
-                { name: "Barbell Overhead Press", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/overhead-press.mp4", videoUrl: "https://www.youtube.com/watch?v=qEwKCR5JCog" },
-                { name: "Barbell Pause Squats", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/squats.mp4", videoUrl: "https://www.youtube.com/watch?v=ultWZbUMPL8" },
-                { name: "Dumbbell Lateral Raises", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/lateral-raises.mp4", videoUrl: "https://www.youtube.com/watch?v=3VcKaXpzq04" },
-                { name: "Goblet Squats", sets: "3 Sets", reps: "8-12", category: "alternative", equipment: "Dumbbell/Backpack", alternativeFor: "Back Squat", video: "videos/goblet-squats.mp4", videoUrl: "https://www.youtube.com/watch?v=MeIiIdhvXT4" },
-                { name: "Hanging Leg Raise", sets: "3 Sets", reps: "8-12", category: "no-equipment", equipment: "Bar", video: "videos/hanging-leg-raise.mp4", videoUrl: "https://www.youtube.com/watch?v=Pr1ieGZ5atk" },
-                { name: "Front Raise", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/front-raise.mp4", videoUrl: "https://www.youtube.com/watch?v=-t7fuZ0KhDA" },
-                { name: "Heavy Squats", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/squats.mp4", videoUrl: "https://www.youtube.com/watch?v=ultWZbUMPL8" },
-                { name: "Bench-Supported Barbell Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Barbell", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=qM6X6aOIs24" },
-                { name: "Dumbbell Reverse Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=-2T0PdT0ZDQ" },
-                { name: "The Static Hold / Crush Grip", sets: "3 Sets", reps: "30-45 sec", category: "no-equipment", equipment: "Bodyweight", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/results?search_query=Crush+Grip" }
-            ]
-        },
-        {
-            name: "Day 4", focus: "Triceps & Chest",
-            exercises: [
-                { name: "Close-Grip barbell Bench Press", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/close-grip-bench.mp4", videoUrl: "https://www.youtube.com/watch?v=nEF0bv2FW94" },
-                { name: "Dumbbell Tricep Kickbacks", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/tricep-kickbacks.mp4", videoUrl: "https://www.youtube.com/watch?v=6SS6K3lAwZ8" },
-                { name: "Deficit Push ups", sets: "3 Sets", reps: "8-12", category: "no-equipment", equipment: "Books", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=IODxDxX7oi4" },
-                { name: "Dumbbell Floor Press", sets: "3 Sets", reps: "8-12", category: "alternative", equipment: "Dumbbells", alternativeFor: "Bench Press", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=uUGDRwlfkN8" },
-                { name: "Dumbbell Fly", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/watch?v=J2Dn9ul3u0s" },
-                { name: "Bench-Supported Barbell Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Barbell", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=qM6X6aOIs24" },
-                { name: "Dumbbell Reverse Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=-2T0PdT0ZDQ" },
-                { name: "The Static Hold / Crush Grip", sets: "3 Sets", reps: "30-45 sec", category: "no-equipment", equipment: "Plates", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/results?search_query=Static+Hold" }
-            ]
-        },
-        {
-            name: "Day 5", focus: "Biceps & Back",
-            exercises: [
-                { name: "Underhand Chin-ups", sets: "3 Sets", reps: "8-12", category: "no-equipment", equipment: "Bar", video: "videos/pull-ups.mp4", videoUrl: "https://www.youtube.com/watch?v=64Zs0Xfjl3Q" },
-                { name: "Dumbbell Concentration Curls", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbell", video: "videos/hammer-curls.mp4", videoUrl: "https://www.youtube.com/watch?v=0AUGkch3gqU" },
-                { name: "Barbell Reverse Curls", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/barbell-curls.mp4", videoUrl: "https://www.youtube.com/watch?v=nRgxJ4yKy8E" },
-                { name: "Barbell Shrugs", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/bent-over-row.mp4", videoUrl: "https://www.youtube.com/watch?v=cJRVVxmytaM" },
-                { name: "Barbell Bent Over Row", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/bent-over-row.mp4", videoUrl: "https://www.youtube.com/watch?v=FWJR5Ve8bnQ" },
-                { name: "Preacher Curl", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Preacher", video: "videos/preacher-curl.mp4", videoUrl: "https://www.youtube.com/watch?v=CPD-j88Fe2E" },
-                { name: "Bench-Supported Barbell Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Barbell", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=qM6X6aOIs24" },
-                { name: "Dumbbell Reverse Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=-2T0PdT0ZDQ" },
-                { name: "The Static Hold / Crush Grip", sets: "3 Sets", reps: "30-45 sec", category: "no-equipment", equipment: "Plates", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/results?search_query=Crush+Grip" }
-            ]
-        },
-        {
-            name: "Day 6", focus: "Leg & Shoulder",
-            exercises: [
-                { name: "Barbell Romanian Deadlifts", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/deadlift.mp4", videoUrl: "https://www.youtube.com/watch?v=ytGaGIn3SjE" },
-                { name: "Barbell Front Squats", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/squats.mp4", videoUrl: "https://www.youtube.com/watch?v=4uM1u5qh6Wc" },
-                { name: "Barbell Upright Rows", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/overhead-press.mp4", videoUrl: "https://www.youtube.com/watch?v=amCU-ziHITM" },
-                { name: "Dumbbell Arnold Press", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/lateral-raises.mp4", videoUrl: "https://www.youtube.com/watch?v=6Z15_WdXmVw" },
-                { name: "Rear Delt Fly", sets: "3 Sets", reps: "8-12", category: "alternative", equipment: "Dumbbells/Books", alternativeFor: "Reverse Fly", video: "videos/front-raise.mp4", videoUrl: "https://www.youtube.com/watch?v=p1oyA-Cit3k" },
-                { name: "Lateral Raise", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Dumbbells", video: "videos/lateral-raises.mp4", videoUrl: "https://www.youtube.com/watch?v=3VcKaXpzq04" },
-                { name: "Overhead Press", sets: "3 Sets", reps: "8-12", category: "equipment", equipment: "Barbell", video: "videos/overhead-press.mp4", videoUrl: "https://www.youtube.com/watch?v=qEwKCR5JCog" },
-                { name: "Bench-Supported Barbell Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Barbell", video: "videos/incline-pushup.mp4", videoUrl: "https://www.youtube.com/watch?v=qM6X6aOIs24" },
-                { name: "Dumbbell Reverse Wrist Curls", sets: "3 Sets", reps: "12-15", category: "equipment", equipment: "Dumbbells", video: "videos/flat-flyes.mp4", videoUrl: "https://www.youtube.com/watch?v=-2T0PdT0ZDQ" },
-                { name: "The Static Hold / Crush Grip", sets: "3 Sets", reps: "30-45 sec", category: "no-equipment", equipment: "Bodyweight", video: "videos/skull-crushers.mp4", videoUrl: "https://www.youtube.com/results?search_query=Crush+Grip" }
-            ]
-        }
-    ];
+    // LocalStorage cache keys (kept identical so existing user data persists)
+    const LS_SCRIPT_URL = "massAppsScriptUrl_v3";
+    const LS_WORKOUTS = "massWorkoutsCache_v3";
+    const LS_HISTORY = "massWorkoutHistory";
+    const LS_SELECTED = "massSelectedWorkout_v3";
+    const LS_CATEGORY = "massCategory_v2";
+    const LS_PENDING = "massPendingSync_v3";
+    const LS_PHOTO_VIEW = "massPhotoView_v1";
 
-    let currentDate = new Date();
-    let calMonth = currentDate.getMonth();
-    let calYear = currentDate.getFullYear();
-    let currentWorkoutIndex = parseInt(localStorage.getItem('massWorkoutIndex')) || 0;
-    let activeWorkoutName = ""; 
-    let activeWorkoutFocus = "";
-    let workoutHistory = JSON.parse(localStorage.getItem('massWorkoutHistory')) || {};
-    let selectedCategory = localStorage.getItem(LS_CATEGORY) || 'all';
-    let timerState = JSON.parse(localStorage.getItem(LS_TIMER) || 'null') || { remaining: 5400, elapsed: 0, running: false, lastTick: 0, startedAt: null };
+    // State
+    const todayDate = new Date();
+    let calMonth = todayDate.getMonth();
+    let calYear = todayDate.getFullYear();
+    let selectedCalDate = getLocalDateString(todayDate);
 
-    function fmtClock(s){ const m=Math.floor(s/60).toString().padStart(2,'0'); const sec=Math.floor(s%60).toString().padStart(2,'0'); return `${m}:${sec}`; }
-    function showToast(msg, ms=3000){ const t=document.getElementById('toast'); t.textContent=msg; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), ms); }
-    function ytEmbed(url){ try{ const u=new URL(url); if(u.hostname.includes('youtube.com') && u.pathname.includes('results')) return null; let id=''; if(u.hostname.includes('youtu.be')) id=u.pathname.slice(1); else id=u.searchParams.get('v'); if(!id) return null; return `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`; }catch{ return null; } }
+    let workouts = loadJSON(LS_WORKOUTS, []);
+    let workoutHistory = loadJSON(LS_HISTORY, {});
+    let pendingSync = loadJSON(LS_PENDING, []);
+    let selectedCategory = localStorage.getItem(LS_CATEGORY) || "all";
+    let photoViewMode = localStorage.getItem(LS_PHOTO_VIEW) || "side";
+    if (!["side", "large", "hidden"].includes(photoViewMode)) photoViewMode = "side";
 
-    async function init() {
-        renderWorkoutSelector();
-        bindUI();
-        await fetchWorkoutHistoryFromSheet();
-        await fetchWorkoutsFromSheet();
-        renderTodayWorkout();
-        renderCalendar();
-        updateTimerUI();
-        setInterval(onTimerTick, 500);
-    }
+    let selectedWorkoutKey = ""; // e.g. "Day 1" or "__REST__"
+    let currentExercisesRendered = [];
+    let currentModalIdx = -1;
+    let currentModalMode = "image"; // "image" | "video"
+    let isSyncing = false;
+    let touchStartX = null;
 
-    function bindUI(){
-        document.getElementById('timer-start').onclick=startTimer;
-        document.getElementById('timer-pause').onclick=pauseTimer;
-        document.getElementById('timer-reset').onclick=resetTimer;
-        document.getElementById('complete-btn').onclick=markWorkoutComplete;
-        document.getElementById('prev-month').onclick=()=>changeMonth(-1);
-        document.getElementById('next-month').onclick=()=>changeMonth(1);
-        document.getElementById('workout-type-select').onchange=(e)=>{ const idx=parseInt(e.target.value); if(!isNaN(idx)){ currentWorkoutIndex=idx; localStorage.setItem('massWorkoutIndex', currentWorkoutIndex); renderTodayWorkout(); showToast(`Switched to ${workouts[idx].name}`);} };
-        document.querySelectorAll('.cat-btn').forEach(b=>{
-            if(b.dataset.cat===selectedCategory){ b.classList.remove('inactive'); b.classList.add('active'); }
-            b.onclick=()=>{
-                selectedCategory=b.dataset.cat; localStorage.setItem(LS_CATEGORY, selectedCategory);
-                document.querySelectorAll('.cat-btn').forEach(x=>{ x.classList.remove('active'); x.classList.add('inactive'); });
-                b.classList.remove('inactive'); b.classList.add('active');
-                renderTodayWorkout();
-            };
-        });
-        document.getElementById('videoModal').onclick=(e)=>{ if(e.target.id==='videoModal') closeVideoModal(); };
-    }
-
-    function renderWorkoutSelector(){
-        const sel=document.getElementById('workout-type-select');
-        sel.innerHTML=workouts.map((w,i)=>`<option value="${i}" ${i===currentWorkoutIndex?'selected':''}>${w.name}: ${w.focus}</option>`).join('');
-    }
-
-    function startTimer(){ if(timerState.running) return; timerState.running=true; timerState.lastTick=Date.now(); timerState.startedAt=timerState.startedAt||Date.now(); localStorage.setItem(LS_TIMER, JSON.stringify(timerState)); updateTimerUI(); showToast('Timer started — 90 min limit'); }
-    function pauseTimer(){ if(!timerState.running) return; const now=Date.now(); const delta=(now-timerState.lastTick)/1000; timerState.remaining=Math.max(0, timerState.remaining-delta); timerState.elapsed+=delta; timerState.running=false; localStorage.setItem(LS_TIMER, JSON.stringify(timerState)); updateTimerUI(); }
-    function resetTimer(){ if(confirm('Reset timer to 90:00?')){ timerState={remaining:5400, elapsed:0, running:false, lastTick:0, startedAt:null}; localStorage.setItem(LS_TIMER, JSON.stringify(timerState)); updateTimerUI(); } }
-    function onTimerTick(){ if(!timerState.running) return; const now=Date.now(); const delta=(now-timerState.lastTick)/1000; timerState.lastTick=now; timerState.remaining=Math.max(0, timerState.remaining-delta); timerState.elapsed+=delta; if(timerState.remaining<=0){ timerState.running=false; timerState.remaining=0; showToast('90 minutes reached!'); } updateTimerUI(false); if(Math.floor(timerState.elapsed)%5===0) localStorage.setItem(LS_TIMER, JSON.stringify(timerState)); }
-    function updateTimerUI(){
-        const rem=Math.ceil(timerState.remaining);
-        document.getElementById('timer-display').textContent=fmtClock(rem);
-        const bar=document.getElementById('timer-bar-fill'); bar.style.width=(rem/5400*100)+'%';
-        document.getElementById('timer-start').textContent=timerState.running?'● Active':'▶ Start';
-    }
-
-    async function fetchWorkoutHistoryFromSheet() {
+    function loadJSON(key, fallback) {
         try {
-            const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getHistory");
-            const data = await res.json();
-            if(data && data.history){
-                workoutHistory = {...workoutHistory, ...data.history};
-                localStorage.setItem('massWorkoutHistory', JSON.stringify(workoutHistory));
-            } else if(data && data.logs){
-                const mapped={};
-                data.logs.forEach(l=>{
-                    if(!l.Date) return;
-                    const iso = l.Date.includes('T')? l.Date.slice(0,10): l.Date;
-                    mapped[iso] = { name: l.WorkoutType || 'Workout', bodyPart: '', timeCompleted: l.StartTime||'', durationSec: l.DurationSec||0, quality: l.Quality||3 };
-                });
-                workoutHistory = {...workoutHistory, ...mapped};
-                localStorage.setItem('massWorkoutHistory', JSON.stringify(workoutHistory));
-            }
-        } catch (e) { console.log("Using local history"); }
+            const raw = localStorage.getItem(key);
+            return raw ? JSON.parse(raw) : fallback;
+        } catch {
+            return fallback;
+        }
     }
 
-    async function fetchWorkoutsFromSheet(){
-        try{
-            const res = await fetch(GOOGLE_SCRIPT_URL + "?action=getWorkouts");
-            const data = await res.json();
-            if(data && data.workouts && data.workouts.length){
-                const sheetExercises = data.workouts.filter(r=>r.Name).map(r=>({
-                    name: r.Name,
-                    sets: r.Sets||"3 Sets",
-                    reps: r.Reps||"8-12",
-                    category: (r.Category||'equipment').toLowerCase().replace(' ','-'),
-                    equipment: r.Equipment||'',
-                    alternativeFor: r.AlternativeFor||'',
-                    video: r.VideoURL||'',
-                    videoUrl: r.VideoURL||`https://www.youtube.com/results?search_query=${encodeURIComponent(r.Name+' exercise')}`,
-                    procedure: r.Description||''
-                }));
-                // If sheet has workouts, add as searchable library — but we keep current Day 1-6 as primary. Category filter will work on sheet data if you switch to Sheet day.
-                if(sheetExercises.length>20){
-                    // optional: push as extra day if not exists
-                    if(!workouts.find(w=>w.name==="Sheet")){
-                        workouts.push({ name: "Sheet", focus: "From Google Sheet", type: "Custom", exercises: sheetExercises });
-                        renderWorkoutSelector();
-                    }
-                }
-            }
-        }catch(e){ console.log('getWorkouts failed', e); }
+    function saveJSON(key, val) {
+        try { localStorage.setItem(key, JSON.stringify(val)); } catch {}
     }
 
-    function renderTodayWorkout() {
-        document.getElementById('date-display').innerText = currentDate.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
-        const todayStr = getLocalDateString(currentDate);
-        const btn = document.getElementById('complete-btn');
+    function getScriptUrl() {
+        const stored = (localStorage.getItem(LS_SCRIPT_URL) || "").trim();
+        const url = stored || (GOOGLE_SCRIPT_URL || "").trim();
+        // Ignore non-Apps-Script URLs (like /pubhtml) so we never POST to a read-only page
+        if (url && /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(url)) {
+            return url;
+        }
+        return "";
+    }
 
-        if (workoutHistory[todayStr]) {
-            const hist = workoutHistory[todayStr];
-            const displayName = hist.name ? hist.name : (typeof hist==='string'?hist: hist.WorkoutType||'Workout');
-            document.getElementById('day-badge').innerText = `${displayName}`;
-            document.getElementById('split-focus').innerText = "Completed today";
-            const nextWorkout = workouts[currentWorkoutIndex];
-            const list = document.getElementById('daily-exercises');
-            list.innerHTML = `<div style="padding:1.5rem 0; color:var(--text-secondary); text-align:center;"><h3 style="color:var(--text-primary);">Workout done! 💪</h3><p>Next: <strong>${nextWorkout.name} - ${nextWorkout.focus}</strong></p></div>`;
-            btn.innerText = "Already Completed ✅";
-            btn.disabled = true;
-        } else {
-            const workoutToRender = workouts[currentWorkoutIndex];
-            activeWorkoutName = workoutToRender.name;
-            activeWorkoutFocus = workoutToRender.focus;
-            document.getElementById('day-badge').innerText = activeWorkoutName + ": " + activeWorkoutFocus;
-            document.getElementById('split-focus').innerText = `Working Sets • ${workoutToRender.type||workoutToRender.focus}`;
-            const list = document.getElementById('daily-exercises');
-            list.innerHTML = ""; 
-            let filtered = workoutToRender.exercises;
-            if(selectedCategory!=='all'){
-                filtered = workoutToRender.exercises.filter(ex=> (ex.category||'equipment').toLowerCase()===selectedCategory);
-                if(!filtered.length){ list.innerHTML=`<div style="text-align:center; padding:2rem; color:var(--text-secondary);">No <b>${selectedCategory}</b> exercises in this day. Switch filter to All.</div>`; btn.disabled=false; btn.innerText="Mark Workout Complete ✅"; return; }
-            }
-            filtered.forEach(ex => {
-                const div = document.createElement('div');
-                div.className = 'exercise-item';
-                const catClass = ex.category==='equipment'?'cat-equipment':ex.category==='no-equipment'?'cat-no-equipment':'cat-alternative';
-                div.innerHTML = `
-                    <div class="exercise-left">
-                        <span class="exercise-name">${ex.name}<span class="exercise-category ${catClass}">${ex.category||'equipment'}</span></span>
-                        ${ex.equipment?`<div style="font-size:0.75rem; color:var(--text-secondary); margin-top:2px;">${ex.equipment}${ex.alternativeFor?` • Alt for ${ex.alternativeFor}`:''}</div>`:''}
-                        <div class="procedure">${ex.procedure || ''}</div>
-                        <a class="video-link" onclick="openVideoModal('${encodeURIComponent(ex.name)}')">▶ Video Reference</a>
-                    </div>
-                    <span class="exercise-meta">${ex.sets} x ${ex.reps}</span>
-                `;
-                list.appendChild(div);
-            });
-            btn.innerText = `Mark ${workoutToRender.name} Complete ✅`;
-            btn.disabled = false;
-            document.getElementById('workout-type-select').value=currentWorkoutIndex;
+    function escHtml(str) {
+        return String(str == null ? "" : str)
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+    }
+
+    function isSafeUrl(raw) {
+        try {
+            const u = new URL(String(raw || "").trim());
+            return u.protocol === "https:" || u.protocol === "http:";
+        } catch {
+            return false;
         }
     }
 
     function getLocalDateString(date) {
-        const tzoffset = date.getTimezoneOffset() * 60000;
-        return (new Date(date - tzoffset)).toISOString().split('T')[0];
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, "0");
+        const d = String(date.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
     }
 
-    function openVideoModal(encodedName){
-        const name = decodeURIComponent(encodedName);
-        let ex=null;
-        for(const w of workouts){ const f=w.exercises.find(e=>e.name===name); if(f){ ex=f; break; } }
-        if(!ex) return;
-        const modal=document.getElementById('videoModal');
-        document.getElementById('videoTitle').textContent=ex.name;
-        document.getElementById('videoDesc').textContent=(ex.procedure||'') + (ex.category?` • ${ex.category}`:'') + (ex.equipment?` • ${ex.equipment}`:'');
-        document.getElementById('videoLink').href=ex.videoUrl||ex.video||`https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name+' exercise form')}`;
-        const videoPlayer=document.getElementById('videoPlayer');
-        const ytFrame=document.getElementById('ytFrame');
-        const fallback=document.getElementById('videoFallback');
-        videoPlayer.style.display='none'; ytFrame.style.display='none'; fallback.style.display='none';
-        const embed=ytEmbed(ex.videoUrl||'');
-        if(embed){ ytFrame.src=embed; ytFrame.style.display='block'; }
-        else if(ex.video && ex.video.endsWith('.mp4')){ videoPlayer.src=ex.video; videoPlayer.style.display='block'; videoPlayer.play().catch(()=>{}); }
-        else { fallback.style.display='block'; }
-        modal.classList.add('open');
-    }
-    function closeVideoModal(){
-        const modal=document.getElementById('videoModal');
-        const videoPlayer=document.getElementById('videoPlayer');
-        const ytFrame=document.getElementById('ytFrame');
-        videoPlayer.pause(); videoPlayer.src=''; ytFrame.src='';
-        modal.classList.remove('open');
+    function parseLocalDate(isoStr) {
+        const m = String(isoStr || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!m) return null;
+        return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
     }
 
-    function markWorkoutComplete() {
-        const todayStr = getLocalDateString(currentDate);
-        const timestamp = new Date().toLocaleTimeString('en-US');
-        const current = workouts[currentWorkoutIndex];
-        
-        workoutHistory[todayStr] = {
-            name: activeWorkoutName,
-            bodyPart: activeWorkoutFocus,
-            timeCompleted: timestamp,
-            startTime: timerState.startedAt? new Date(timerState.startedAt).toISOString() : new Date().toISOString(),
-            durationSec: Math.floor(timerState.elapsed) || 0,
-            quality: 3,
-            exercises: current ? current.exercises.map(e=>e.name).join(', ') : '',
-            workoutType: current ? (current.type||current.focus) : activeWorkoutFocus,
+    function normalizeDateKey(val) {
+        if (!val) return "";
+        const s = String(val).trim();
+        const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+        if (iso) {
+            return `${iso[1]}-${String(iso[2]).padStart(2, "0")}-${String(iso[3]).padStart(2, "0")}`;
+        }
+        const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        if (dmy) {
+            const d = Number(dmy[1]), m = Number(dmy[2]);
+            if (d >= 1 && d <= 31 && m >= 1 && m <= 12) {
+                return `${dmy[3]}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+            }
+        }
+        const d = new Date(s);
+        if (!isNaN(d.getTime())) return getLocalDateString(d);
+        return "";
+    }
+
+    function isRestEntry(entry) {
+        if (!entry) return false;
+        if (entry.isRest === true) return true;
+        const txt = `${entry.name || ""} ${entry.workoutType || ""} ${entry.bodyPart || ""}`;
+        return /\brest\b/i.test(txt);
+    }
+
+    function normalizeCategory(cat) {
+        const c = String(cat || "equipment").trim().toLowerCase().replace(/\s+/g, "-");
+        if (c === "no-equipment" || c === "noequipment" || c === "bodyweight") return "no-equipment";
+        if (c === "alternative" || c === "alt") return "alternative";
+        return "equipment";
+    }
+
+    function showToast(msg, ms = 3000) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(t._timer);
+        t._timer = setTimeout(() => t.classList.remove("show"), ms);
+    }
+
+    function setSyncStatus(state, text) {
+        const el = document.getElementById("sync-status");
+        const tx = document.getElementById("sync-status-text");
+        el.className = "sync-status" + (state ? ` ${state}` : "");
+        tx.textContent = text;
+    }
+
+    function pickField(row, candidates) {
+        if (!row) return "";
+        for (const c of candidates) {
+            if (row[c] !== undefined && String(row[c]).trim() !== "") {
+                return String(row[c]).trim();
+            }
+        }
+        return "";
+    }
+
+    // Group flat sheet rows from the "Workouts" tab into ordered Day objects
+    function groupWorkoutRows(rows) {
+        const map = new Map();
+        (rows || []).forEach((r) => {
+            const name = pickField(r, ["Name", "name"]);
+            if (!name) return;
+            const dayLabel = pickField(r, ["Day", "day"]) || "Workout";
+            const typeLabel = pickField(r, ["Type", "type", "Focus", "focus"]);
+            if (!map.has(dayLabel)) {
+                map.set(dayLabel, {
+                    name: dayLabel,
+                    focus: typeLabel || dayLabel,
+                    type: typeLabel || dayLabel,
+                    exercises: []
+                });
+            }
+            const group = map.get(dayLabel);
+            if (!group.focus && typeLabel) {
+                group.focus = typeLabel;
+                group.type = typeLabel;
+            }
+            const rawVideoUrl = pickField(r, ["VideoURL", "Video URL", "videoUrl", "video"]);
+            const rawImageUrl = pickField(r, ["ImageURL", "Image URL", "imageUrl", "Image", "image", "Picture", "picture", "Photo", "photo", "imgUrl"]);
+            const previewVal = pickField(r, ["Preview", "preview"]);
+            const cleanPreviewUrl = (previewVal && /^https?:\/\//i.test(previewVal)) ? previewVal : "";
+
+            group.exercises.push({
+                name: name,
+                focus: pickField(r, ["Focus", "focus"]),
+                sets: pickField(r, ["Sets", "sets"]) || "3 Sets",
+                reps: pickField(r, ["Reps", "reps"]) || "8-12 reps",
+                category: normalizeCategory(pickField(r, ["Category", "category"])),
+                equipment: pickField(r, ["Equipment", "equipment"]),
+                alternativeFor: pickField(r, ["AlternativeFor", "Alternative For", "alternativeFor"]),
+                videoUrl: rawVideoUrl,
+                imageUrl: rawImageUrl || cleanPreviewUrl,
+                procedure: pickField(r, ["Procedure", "Description", "procedure", "description"])
+            });
+        });
+
+        return Array.from(map.values()).sort((a, b) => {
+            const na = parseInt((a.name.match(/\d+/) || [])[0], 10);
+            const nb = parseInt((b.name.match(/\d+/) || [])[0], 10);
+            if (!isNaN(na) && !isNaN(nb)) return na - nb;
+            return a.name.localeCompare(b.name);
+        });
+    }
+
+    // RFC-4180 CSV parser (handles BOM & quoted commas inside Procedure/URL fields)
+    function parseCSV(text) {
+        const cleanText = String(text || "").replace(/^\uFEFF/, "");
+        const rows = [];
+        let row = [];
+        let cell = "";
+        let inQuotes = false;
+        for (let i = 0; i < cleanText.length; i++) {
+            const ch = cleanText[i];
+            const next = cleanText[i + 1];
+            if (inQuotes) {
+                if (ch === '"' && next === '"') {
+                    cell += '"';
+                    i++;
+                } else if (ch === '"') {
+                    inQuotes = false;
+                } else {
+                    cell += ch;
+                }
+            } else {
+                if (ch === '"') {
+                    inQuotes = true;
+                } else if (ch === ",") {
+                    row.push(cell);
+                    cell = "";
+                } else if (ch === "\n") {
+                    row.push(cell);
+                    rows.push(row);
+                    row = [];
+                    cell = "";
+                } else if (ch === "\r") {
+                    // skip
+                } else {
+                    cell += ch;
+                }
+            }
+        }
+        if (cell.length > 0 || row.length > 0) {
+            row.push(cell);
+            rows.push(row);
+        }
+        if (rows.length < 2) return [];
+        const headers = rows[0].map(h => h.trim());
+        const objects = [];
+        for (let i = 1; i < rows.length; i++) {
+            const r = rows[i];
+            if (!r.some(c => c.trim() !== "")) continue;
+            const obj = {};
+            headers.forEach((h, idx) => {
+                if (h) obj[h] = (r[idx] || "").trim();
+            });
+            objects.push(obj);
+        }
+        return objects;
+    }
+
+    // Compute streak, weekly workouts, weekly rest days, and rest recommendation
+    function getTrainingStats() {
+        const todayStr = getLocalDateString(todayDate);
+
+        let prevConsecutive = 0;
+        const cursor = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate());
+        cursor.setDate(cursor.getDate() - 1);
+        while (true) {
+            const k = getLocalDateString(cursor);
+            const entry = workoutHistory[k];
+            if (entry && !isRestEntry(entry)) {
+                prevConsecutive++;
+                cursor.setDate(cursor.getDate() - 1);
+            } else {
+                break;
+            }
+        }
+
+        const todayEntry = workoutHistory[todayStr];
+        const todayDoneWorkout = todayEntry && !isRestEntry(todayEntry);
+        const currentStreak = todayDoneWorkout ? prevConsecutive + 1 : prevConsecutive;
+
+        // Current week (Monday through Sunday)
+        const dow = todayDate.getDay(); // 0=Sun..6=Sat
+        const diffToMon = dow === 0 ? -6 : 1 - dow;
+        const mon = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate() + diffToMon);
+        let weekWorkouts = 0;
+        let weekRestLogged = 0;
+        let pastUnloggedDays = 0;
+        const todayMidnight = new Date(todayDate.getFullYear(), todayDate.getMonth(), todayDate.getDate()).getTime();
+
+        for (let i = 0; i < 7; i++) {
+            const d = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + i);
+            const k = getLocalDateString(d);
+            const entry = workoutHistory[k];
+            if (entry) {
+                if (isRestEntry(entry)) weekRestLogged++;
+                else weekWorkouts++;
+            } else if (d.getTime() < todayMidnight) {
+                pastUnloggedDays++;
+            }
+        }
+
+        const remainingDaysInWeek = Math.max(0, 7 - (dow === 0 ? 7 : dow) + (todayEntry ? 0 : 1));
+        const restShortfall = Math.max(0, TARGET_REST_DAYS_PER_WEEK - weekRestLogged);
+
+        let restSuggestion = null;
+        if (!todayEntry) {
+            if (prevConsecutive >= 3) {
+                restSuggestion = {
+                    urgent: true,
+                    title: `Rest Recommended — ${prevConsecutive} workout days in a row`,
+                    sub: `Take a recovery day today. Target is ${TARGET_REST_DAYS_PER_WEEK} rest days per week (${weekRestLogged}/${TARGET_REST_DAYS_PER_WEEK} logged this week).`
+                };
+            } else if (weekWorkouts >= TARGET_WORKOUTS_PER_WEEK && weekRestLogged < TARGET_REST_DAYS_PER_WEEK) {
+                restSuggestion = {
+                    urgent: true,
+                    title: `Weekly Target Reached — Take a Rest Day`,
+                    sub: `You've logged ${weekWorkouts} workouts this week. Aim for ${TARGET_REST_DAYS_PER_WEEK} rest days/week (${weekRestLogged}/${TARGET_REST_DAYS_PER_WEEK} logged).`
+                };
+            } else if (prevConsecutive === 2) {
+                restSuggestion = {
+                    urgent: false,
+                    title: `Consider a Rest Day — 2 continuous days logged`,
+                    sub: `Good spot for recovery (${weekWorkouts}/${TARGET_WORKOUTS_PER_WEEK} workouts & ${weekRestLogged}/${TARGET_REST_DAYS_PER_WEEK} rest days this week). You can still train if you prefer.`
+                };
+            } else if (restShortfall >= remainingDaysInWeek && remainingDaysInWeek > 0) {
+                restSuggestion = {
+                    urgent: false,
+                    title: `Plan Your Rest Days (${restShortfall} left this week)`,
+                    sub: `Only ${remainingDaysInWeek} day(s) left this week to hit ${TARGET_REST_DAYS_PER_WEEK} rest days.`
+                };
+            }
+        }
+
+        return {
+            prevConsecutive,
+            currentStreak,
+            weekWorkouts,
+            weekRestLogged,
+            pastUnloggedDays,
+            restSuggestion
         };
-        localStorage.setItem('massWorkoutHistory', JSON.stringify(workoutHistory));
-        currentWorkoutIndex = (currentWorkoutIndex + 1) % workouts.length;
-        localStorage.setItem('massWorkoutIndex', currentWorkoutIndex);
-        timerState={remaining:5400, elapsed:0, running:false, lastTick:0, startedAt:null};
-        localStorage.setItem(LS_TIMER, JSON.stringify(timerState));
-        renderTodayWorkout();
-        renderCalendar(); 
-        updateTimerUI();
-        showToast(`Logged ${activeWorkoutName}`);
-
-        // Auto push to embedded sheet — you check directly on spreadsheet
-        fetch(GOOGLE_SCRIPT_URL, {
-            method: 'POST',
-            mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                date: todayStr, 
-                time: timestamp,
-                workout: activeWorkoutName,
-                bodyPart: activeWorkoutFocus,
-                durationSec: workoutHistory[todayStr].durationSec,
-                quality: 3,
-                exercises: workoutHistory[todayStr].exercises,
-                workoutType: activeWorkoutName + ": " + activeWorkoutFocus,
-                startTime: workoutHistory[todayStr].startTime
-            })
-        }).catch(()=>{});
     }
 
+    function getSuggestedNextWorkout() {
+        if (!workouts.length) return null;
+        const dates = Object.keys(workoutHistory).sort().reverse();
+        const lastWorkoutDate = dates.find(d => !isRestEntry(workoutHistory[d]));
+        if (!lastWorkoutDate) return workouts[0];
+
+        const last = workoutHistory[lastWorkoutDate];
+        const label = `${last.workoutType || ""} ${last.name || ""}`;
+        const idx = workouts.findIndex(w => {
+            const re = new RegExp(`^${w.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+            return re.test(label.trim());
+        });
+        if (idx >= 0) return workouts[(idx + 1) % workouts.length];
+        return workouts[0];
+    }
+
+    function determineDefaultSelectedKey() {
+        const todayStr = getLocalDateString(todayDate);
+        const saved = loadJSON(LS_SELECTED, null);
+        if (saved && saved.date === todayStr && saved.key) {
+            if (saved.key === REST_VALUE || workouts.some(w => w.name === saved.key)) {
+                return saved.key;
+            }
+        }
+        const todayEntry = workoutHistory[todayStr];
+        if (todayEntry) {
+            if (isRestEntry(todayEntry)) return REST_VALUE;
+            const match = workouts.find(w =>
+                new RegExp(`^${w.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i").test(`${todayEntry.workoutType || ""} ${todayEntry.name || ""}`.trim())
+            );
+            if (match) return match.name;
+        }
+        const next = getSuggestedNextWorkout();
+        return next ? next.name : REST_VALUE;
+    }
+
+    function saveSelectedKey(key) {
+        selectedWorkoutKey = key;
+        saveJSON(LS_SELECTED, { date: getLocalDateString(todayDate), key });
+    }
+
+    // Sync FROM Google Sheet (Apps Script first, read-only CSV fallback if no script URL)
+    async function syncFromSheet(showNotification = false) {
+        if (isSyncing) return;
+        isSyncing = true;
+        setSyncStatus("", "Syncing...");
+
+        const scriptUrl = getScriptUrl();
+        try {
+            if (scriptUrl) {
+                await flushPendingQueue(scriptUrl);
+
+                const res = await fetch(`${scriptUrl}?action=getAll&_t=${Date.now()}`, { cache: "no-store" });
+                const data = await res.json();
+                if (!data || data.ok === false) {
+                    throw new Error((data && data.error) || "Invalid response from Apps Script");
+                }
+
+                if (Array.isArray(data.workouts)) {
+                    workouts = groupWorkoutRows(data.workouts);
+                    saveJSON(LS_WORKOUTS, workouts);
+                }
+
+                const sheetHistory = {};
+                if (data.history && typeof data.history === "object") {
+                    Object.keys(data.history).forEach(k => {
+                        const dk = normalizeDateKey(k);
+                        if (!dk) return;
+                        const h = data.history[k];
+                        sheetHistory[dk] = {
+                            name: h.name || h.workoutType || "Workout",
+                            workoutType: h.workoutType || h.name || "Workout",
+                            bodyPart: h.bodyPart || "",
+                            startTime: h.startTime || "",
+                            timeCompleted: h.timeCompleted || "",
+                            durationSec: Number(h.durationSec || 0),
+                            durationMin: Number(h.durationMin || 0),
+                            quality: h.quality !== undefined ? h.quality : "",
+                            exercises: h.exercises || "",
+                            notes: h.notes || "",
+                            isRest: isRestEntry(h)
+                        };
+                    });
+                } else if (Array.isArray(data.logs)) {
+                    data.logs.forEach(l => {
+                        const dk = normalizeDateKey(l.Date);
+                        if (!dk) return;
+                        const entry = {
+                            name: l.WorkoutType || "Workout",
+                            workoutType: l.WorkoutType || "Workout",
+                            bodyPart: l.BodyPart || "",
+                            startTime: l.StartTime || "",
+                            timeCompleted: l.Time || "",
+                            durationSec: Number(l.DurationSec || 0),
+                            durationMin: Number(l.DurationMin || 0),
+                            quality: l.Quality !== undefined ? l.Quality : "",
+                            exercises: l.Exercises || "",
+                            notes: l.Notes || ""
+                        };
+                        entry.isRest = isRestEntry(entry);
+                        sheetHistory[dk] = entry;
+                    });
+                }
+
+                pendingSync.forEach(item => {
+                    if (item.action === "undo") delete sheetHistory[item.date];
+                    else if (item.localEntry) sheetHistory[item.date] = item.localEntry;
+                });
+
+                workoutHistory = sheetHistory;
+                saveJSON(LS_HISTORY, workoutHistory);
+
+                if (pendingSync.length > 0) {
+                    setSyncStatus("warn", `Pending sync (${pendingSync.length})`);
+                } else {
+                    const hhmm = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+                    setSyncStatus("ok", `Sheet synced • ${hhmm}`);
+                }
+                if (showNotification) showToast("Synced with Google Sheet");
+            } else {
+                const res = await fetch(`${PUBLISHED_CSV_URL}&_t=${Date.now()}`, { cache: "no-store" });
+                if (!res.ok) throw new Error("Published sheet fetch failed");
+                const csvText = await res.text();
+                const rows = parseCSV(csvText);
+                const parsed = groupWorkoutRows(rows);
+                if (parsed.length) {
+                    workouts = parsed;
+                    saveJSON(LS_WORKOUTS, workouts);
+                }
+                setSyncStatus("warn", "Read-only — Set Sheet Link");
+                if (showNotification) showToast("Workouts loaded (paste Apps Script URL to save logs)");
+            }
+        } catch (err) {
+            console.warn("Sheet sync error:", err);
+            if (scriptUrl) {
+                setSyncStatus("err", workouts.length ? "Offline (cached)" : "Sync failed");
+                if (showNotification) showToast("Could not reach Sheet — check Apps Script URL");
+            } else {
+                setSyncStatus("warn", "Setup needed: click Sheet");
+                if (showNotification) showToast("Click ⚙ Sheet to connect your Apps Script URL");
+            }
+        } finally {
+            isSyncing = false;
+            if (!selectedWorkoutKey || (selectedWorkoutKey !== REST_VALUE && !workouts.some(w => w.name === selectedWorkoutKey))) {
+                selectedWorkoutKey = determineDefaultSelectedKey();
+            }
+            renderWorkoutSelector();
+            renderTodayWorkout();
+            renderCalendar();
+        }
+    }
+
+    async function pushToSheet(payload, localEntry) {
+        const scriptUrl = getScriptUrl();
+        if (!scriptUrl) {
+            pendingSync = pendingSync.filter(p => p.date !== payload.date);
+            pendingSync.push({ ...payload, localEntry });
+            saveJSON(LS_PENDING, pendingSync);
+            setSyncStatus("warn", `Local only (${pendingSync.length}) — Set Sheet`);
+            return { synced: false, reason: "no-url" };
+        }
+        try {
+            const res = await fetch(scriptUrl, {
+                method: "POST",
+                headers: { "Content-Type": "text/plain;charset=utf-8" },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (!data || data.ok === false) throw new Error((data && data.error) || "Write rejected");
+            const hhmm = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+            setSyncStatus("ok", `Saved to Sheet • ${hhmm}`);
+            return { synced: true };
+        } catch (err) {
+            console.warn("Sheet write failed, queuing:", err);
+            pendingSync = pendingSync.filter(p => p.date !== payload.date);
+            pendingSync.push({ ...payload, localEntry });
+            saveJSON(LS_PENDING, pendingSync);
+            setSyncStatus("warn", `Pending sync (${pendingSync.length})`);
+            return { synced: false, reason: "network" };
+        }
+    }
+
+    async function flushPendingQueue(scriptUrl) {
+        if (!pendingSync.length) return;
+        const remaining = [];
+        for (const item of pendingSync) {
+            const { localEntry, ...payload } = item;
+            try {
+                const res = await fetch(scriptUrl, {
+                    method: "POST",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!data || data.ok === false) remaining.push(item);
+            } catch {
+                remaining.push(item);
+            }
+        }
+        pendingSync = remaining;
+        saveJSON(LS_PENDING, pendingSync);
+    }
+
+    // Smart media resolver: supports ImageURL, VideoURL, YouTube, MP4, Drive links, google.com/imgres, and direct images
+    function resolveMedia(url) {
+        const raw = String(url || "").trim();
+        if (!raw || !isSafeUrl(raw)) return { type: "none", src: "" };
+        try {
+            const u = new URL(raw);
+            // YouTube embed + poster thumbnail
+            if ((u.hostname.includes("youtube.com") || u.hostname.includes("youtu.be")) && !u.pathname.includes("results")) {
+                let id = "";
+                if (u.hostname.includes("youtu.be")) id = u.pathname.slice(1).split("/")[0];
+                else if (u.pathname.startsWith("/shorts/")) id = u.pathname.split("/")[2];
+                else id = u.searchParams.get("v") || "";
+                if (id && /^[a-zA-Z0-9_-]{6,}$/.test(id)) {
+                    return {
+                        type: "youtube",
+                        src: `https://www.youtube.com/embed/${id}?autoplay=1&rel=0`,
+                        thumb: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`,
+                        orig: raw
+                    };
+                }
+            }
+            // Google Images redirect URL -> unwrap actual image URL
+            if (u.hostname.includes("google.") && u.pathname.includes("/imgres")) {
+                const imgurl = u.searchParams.get("imgurl");
+                if (imgurl && isSafeUrl(imgurl)) {
+                    return { type: "image", src: imgurl, orig: imgurl };
+                }
+            }
+            // Google Drive share links -> direct thumbnail API
+            if (u.hostname.includes("drive.google.com")) {
+                const fileMatch = u.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+                const id = (fileMatch && fileMatch[1]) || u.searchParams.get("id") || "";
+                if (id) {
+                    const thumbUrl = `https://drive.google.com/thumbnail?id=${id}&sz=w1000`;
+                    return { type: "image", src: thumbUrl, orig: raw };
+                }
+            }
+            // Direct video files
+            if (/\.(mp4|webm|mov)(\?|$)/i.test(raw)) {
+                return { type: "video", src: raw, orig: raw };
+            }
+            // Direct image URLs (including extension-less image APIs)
+            if (/encrypted-tbn|gstatic\.com\/images|googleusercontent\.com|\.(png|jpe?g|webp|gif|avif|svg)(\?|$)|hips\.hearstapps\.com|weighttraining\.guide|fitwill\.app\/api\/image|s3assets\.skimble\.com|repcountapp\.com\/images|imgur\.com|images\.unsplash\.com/i.test(raw)) {
+                return { type: "image", src: raw, orig: raw };
+            }
+            return { type: "link", src: raw, orig: raw };
+        } catch {
+            return { type: "none", src: "" };
+        }
+    }
+
+    function resolveExerciseMedia(ex) {
+        const imgMedia = resolveMedia(ex.imageUrl);
+        const vidMedia = resolveMedia(ex.videoUrl);
+
+        let image = null;
+        let altImageSrc = "";
+        let video = null;
+
+        if (imgMedia.type === "image") {
+            image = imgMedia;
+            if (vidMedia.type === "image" && vidMedia.src !== imgMedia.src) {
+                altImageSrc = vidMedia.src;
+            }
+        } else if (vidMedia.type === "image") {
+            image = vidMedia;
+        }
+
+        if (vidMedia.type === "youtube" || vidMedia.type === "video") {
+            video = vidMedia;
+        } else if (imgMedia.type === "youtube" || imgMedia.type === "video") {
+            video = imgMedia;
+        }
+
+        const thumbSrc = image ? image.src : (video && video.thumb ? video.thumb : "");
+        const thumbIsVideo = !image && Boolean(video && video.thumb);
+        const fallbackLink = (image && image.orig) || (video && video.orig) || (imgMedia.orig) || (vidMedia.orig) || "";
+
+        return { image, altImageSrc, video, thumbSrc, thumbIsVideo, fallbackLink };
+    }
+
+    // UI Rendering
+    function renderWorkoutSelector() {
+        const sel = document.getElementById("workout-type-select");
+        const opts = workouts.map(w =>
+            `<option value="${escHtml(w.name)}">${escHtml(w.name)}: ${escHtml(w.focus)}</option>`
+        );
+        opts.push(`<option value="${REST_VALUE}">Rest Day: Active Recovery</option>`);
+        sel.innerHTML = opts.join("");
+        sel.value = selectedWorkoutKey || REST_VALUE;
+    }
+
+    function renderThumbHtml(ex, idx, resolved) {
+        if (!resolved.thumbSrc) {
+            return `
+                <button type="button" class="ex-thumb-wrap failed" data-ex-idx="${idx}" data-open-mode="image" aria-label="View reference for ${escHtml(ex.name)}">
+                    <span class="thumb-fallback">
+                        <span style="font-size:1.15rem;">&#128247;</span>
+                        <span>No photo<br>Tap for form</span>
+                    </span>
+                </button>`;
+        }
+        const badge = resolved.thumbIsVideo
+            ? `<span class="thumb-play-overlay">&#9654;</span>`
+            : `<span class="thumb-badge">&#10530; Zoom</span>`;
+        const openMode = resolved.thumbIsVideo ? "video" : "image";
+        return `
+            <button type="button" class="ex-thumb-wrap" data-ex-idx="${idx}" data-open-mode="${openMode}" aria-label="Zoom reference picture for ${escHtml(ex.name)}">
+                <img src="${escHtml(resolved.thumbSrc)}"
+                     data-alt-src="${escHtml(resolved.altImageSrc)}"
+                     alt="${escHtml(ex.name)} exercise reference"
+                     loading="lazy"
+                     decoding="async"
+                     referrerpolicy="no-referrer">
+                ${badge}
+            </button>`;
+    }
+
+    function bindThumbImages(container) {
+        container.querySelectorAll(".ex-thumb-wrap img").forEach(img => {
+            const wrap = img.closest(".ex-thumb-wrap");
+            const markLoaded = () => {
+                wrap.classList.add("loaded");
+                wrap.classList.remove("failed");
+            };
+            const handleError = () => {
+                const altSrc = img.dataset.altSrc || "";
+                if (altSrc && img.dataset.triedAlt !== "1") {
+                    img.dataset.triedAlt = "1";
+                    img.src = altSrc;
+                    return;
+                }
+                img.onload = null;
+                img.onerror = null;
+                wrap.classList.remove("loaded");
+                wrap.classList.add("failed");
+                wrap.innerHTML = `
+                    <span class="thumb-fallback">
+                        <span style="font-size:1.1rem;">&#128279;</span>
+                        <span>Preview blocked<br>Tap to open</span>
+                    </span>`;
+            };
+            img.addEventListener("load", markLoaded);
+            img.addEventListener("error", handleError);
+            if (img.complete) {
+                if (img.naturalWidth > 0) markLoaded();
+                else handleError();
+            }
+        });
+    }
+
+    function applyPhotoViewModeClass() {
+        const list = document.getElementById("daily-exercises");
+        list.classList.remove("photo-large", "photo-hidden");
+        if (photoViewMode === "large") list.classList.add("photo-large");
+        else if (photoViewMode === "hidden") list.classList.add("photo-hidden");
+
+        document.querySelectorAll("#photo-view-toggle .view-btn").forEach(b => {
+            b.classList.toggle("active", b.dataset.view === photoViewMode);
+        });
+    }
+
+    function renderTodayWorkout() {
+        const todayStr = getLocalDateString(todayDate);
+        document.getElementById("date-display").textContent = todayDate.toLocaleDateString("en-US", {
+            weekday: "long", year: "numeric", month: "long", day: "numeric"
+        });
+
+        const stats = getTrainingStats();
+        document.getElementById("week-badge").textContent =
+            `Week: ${stats.weekWorkouts}/${TARGET_WORKOUTS_PER_WEEK} workouts • ${stats.weekRestLogged}/${TARGET_REST_DAYS_PER_WEEK} rest`;
+
+        const todayEntry = workoutHistory[todayStr];
+        const isRestSelected = selectedWorkoutKey === REST_VALUE;
+        const selectedWorkout = workouts.find(w => w.name === selectedWorkoutKey) || null;
+
+        // Day badge
+        const badge = document.getElementById("day-badge");
+        if (todayEntry) {
+            const isRestDone = isRestEntry(todayEntry);
+            badge.className = `day-badge ${isRestDone ? "rest" : "done"}`;
+            badge.textContent = isRestDone
+                ? `Logged: Rest Day`
+                : `Completed: ${todayEntry.workoutType || todayEntry.name}`;
+        } else if (isRestSelected) {
+            badge.className = "day-badge rest";
+            badge.textContent = "Rest Day: Active Recovery";
+        } else if (selectedWorkout) {
+            badge.className = "day-badge";
+            badge.textContent = `${selectedWorkout.name}: ${selectedWorkout.focus}`;
+        } else {
+            badge.className = "day-badge";
+            badge.textContent = "Connect Google Sheet";
+        }
+
+        // Rest suggestion banner (never disables selector)
+        const banner = document.getElementById("rest-banner");
+        if (stats.restSuggestion && !isRestSelected) {
+            banner.className = `rest-banner show${stats.restSuggestion.urgent ? " urgent" : ""}`;
+            document.getElementById("rest-banner-title").textContent = stats.restSuggestion.title;
+            document.getElementById("rest-banner-sub").textContent = stats.restSuggestion.sub;
+        } else {
+            banner.className = "rest-banner";
+        }
+
+        // Toolbar visibility
+        const toolbar = document.getElementById("exercise-toolbar");
+        toolbar.style.display = isRestSelected ? "none" : "flex";
+
+        const list = document.getElementById("daily-exercises");
+        const splitFocus = document.getElementById("split-focus");
+        currentExercisesRendered = [];
+
+        if (isRestSelected) {
+            list.className = "";
+            splitFocus.textContent = "Recovery Day";
+            list.innerHTML = `
+                <div class="rest-day-panel">
+                    <h3>Rest &amp; Active Recovery</h3>
+                    <p>Light walking, gentle mobility, stretching, hydration, and sleep. Target: ${TARGET_REST_DAYS_PER_WEEK} rest days every week so muscles recover and grow.</p>
+                </div>`;
+        } else if (!selectedWorkout) {
+            list.className = "";
+            splitFocus.textContent = "Workouts";
+            list.innerHTML = `
+                <div class="empty-state">
+                    <p style="margin-top:0;">No workout rows loaded from your Google Sheet yet.</p>
+                    <p style="font-size:0.84rem;">Click <strong>&#9881; Sheet</strong> above to connect your deployed Google Apps Script Web App URL, then tap <strong>&#8635; Sync</strong>.</p>
+                </div>`;
+        } else {
+            splitFocus.textContent = `Working Sets • ${selectedWorkout.focus}`;
+            let filtered = selectedWorkout.exercises;
+            if (selectedCategory !== "all") {
+                filtered = selectedWorkout.exercises.filter(ex => ex.category === selectedCategory);
+            }
+            if (!filtered.length) {
+                list.className = "";
+                list.innerHTML = `<div class="empty-state">No <strong>${escHtml(selectedCategory)}</strong> exercises in ${escHtml(selectedWorkout.name)}. Switch filter to <strong>All</strong>.</div>`;
+            } else {
+                currentExercisesRendered = filtered;
+                applyPhotoViewModeClass();
+
+                list.innerHTML = filtered.map((ex, idx) => {
+                    const catClass = ex.category === "no-equipment"
+                        ? "cat-no-equipment"
+                        : ex.category === "alternative"
+                            ? "cat-alternative"
+                            : "cat-equipment";
+                    const metaParts = [];
+                    if (ex.focus) metaParts.push(ex.focus);
+                    if (ex.equipment) metaParts.push(ex.equipment);
+                    if (ex.alternativeFor) metaParts.push(`Alt for ${ex.alternativeFor}`);
+
+                    const resolved = resolveExerciseMedia(ex);
+                    const actionBtns = [];
+                    if (resolved.image) {
+                        actionBtns.push(`<button type="button" class="video-link" data-ex-idx="${idx}" data-open-mode="image">&#128269; Zoom Picture</button>`);
+                    }
+                    if (resolved.video) {
+                        actionBtns.push(`<button type="button" class="video-link${resolved.image ? " secondary" : ""}" data-ex-idx="${idx}" data-open-mode="video">&#9654; Form Video</button>`);
+                    }
+                    if (!resolved.image && !resolved.video) {
+                        actionBtns.push(`<button type="button" class="video-link" data-ex-idx="${idx}" data-open-mode="image">&#128270; Search Form Video</button>`);
+                    }
+
+                    return `
+                        <div class="exercise-item">
+                            ${renderThumbHtml(ex, idx, resolved)}
+                            <div class="exercise-row-content">
+                                <div class="exercise-left">
+                                    <span class="exercise-name">${escHtml(ex.name)}<span class="exercise-category ${catClass}">${escHtml(ex.category)}</span></span>
+                                    ${metaParts.length ? `<div class="exercise-sub">${escHtml(metaParts.join(" • "))}</div>` : ""}
+                                    ${ex.procedure ? `<div class="procedure">${escHtml(ex.procedure)}</div>` : ""}
+                                    <div class="ex-actions">${actionBtns.join("")}</div>
+                                </div>
+                                <span class="exercise-meta">${escHtml(ex.sets)} &times; ${escHtml(ex.reps)}</span>
+                            </div>
+                        </div>`;
+                }).join("");
+
+                bindThumbImages(list);
+                list.querySelectorAll("[data-ex-idx]").forEach(el => {
+                    el.onclick = () => openExerciseModal(Number(el.dataset.exIdx), el.dataset.openMode || "image");
+                });
+            }
+        }
+
+        // Giant button state
+        const completeBtn = document.getElementById("complete-btn");
+        const labelEl = document.getElementById("complete-btn-label");
+        const subEl = document.getElementById("complete-btn-sub");
+        const actionsEl = document.getElementById("completed-actions");
+        const metaEl = document.getElementById("completed-meta");
+
+        const matchesTodayEntry = (() => {
+            if (!todayEntry) return false;
+            if (isRestSelected) return isRestEntry(todayEntry);
+            if (!selectedWorkout) return false;
+            return !isRestEntry(todayEntry) &&
+                new RegExp(`^${selectedWorkout.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i")
+                    .test(`${todayEntry.workoutType || ""} ${todayEntry.name || ""}`.trim());
+        })();
+
+        if (todayEntry && matchesTodayEntry) {
+            completeBtn.disabled = true;
+            const restDone = isRestEntry(todayEntry);
+            completeBtn.className = `giant-complete-btn is-done${restDone ? " rest-logged" : ""}`;
+            labelEl.textContent = restDone ? "✓ Rest Day Logged" : `✓ ${selectedWorkout.name} Completed`;
+            subEl.textContent = getNextDayHintText(stats);
+            actionsEl.style.display = "flex";
+            metaEl.textContent = `Logged at ${todayEntry.timeCompleted || "today"}${pendingSync.some(p => p.date === todayStr) ? " • Pending Sheet sync" : ""}`;
+        } else if (todayEntry && !matchesTodayEntry) {
+            completeBtn.disabled = false;
+            completeBtn.className = `giant-complete-btn ${isRestSelected ? "rest-mode" : "switch-mode"}`;
+            labelEl.textContent = isRestSelected
+                ? "Switch Today to Rest Day"
+                : `Switch Today to ${selectedWorkout ? selectedWorkout.name : "Workout"}`;
+            subEl.textContent = `Replaces today's entry (${todayEntry.workoutType || todayEntry.name}) in Google Sheet`;
+            actionsEl.style.display = "flex";
+            metaEl.textContent = `Currently logged: ${todayEntry.workoutType || todayEntry.name}`;
+        } else if (isRestSelected) {
+            completeBtn.disabled = false;
+            completeBtn.className = "giant-complete-btn rest-mode";
+            labelEl.textContent = "Log Rest Day";
+            subEl.textContent = `Marks today as a recovery day (${stats.weekRestLogged + 1}/${TARGET_REST_DAYS_PER_WEEK} this week) & updates Sheet`;
+            actionsEl.style.display = "none";
+        } else if (selectedWorkout) {
+            completeBtn.disabled = false;
+            completeBtn.className = "giant-complete-btn";
+            labelEl.textContent = "✓ Workout Complete";
+            subEl.textContent = `Mark ${selectedWorkout.name}: ${selectedWorkout.focus} complete & update Sheet`;
+            actionsEl.style.display = "none";
+        } else {
+            completeBtn.disabled = true;
+            completeBtn.className = "giant-complete-btn";
+            labelEl.textContent = "Workout Complete";
+            subEl.textContent = "Connect your Google Sheet first";
+            actionsEl.style.display = "none";
+        }
+    }
+
+    function getNextDayHintText(stats) {
+        if (stats.currentStreak >= 2 || (stats.weekWorkouts >= TARGET_WORKOUTS_PER_WEEK && stats.weekRestLogged < TARGET_REST_DAYS_PER_WEEK)) {
+            return `Tomorrow suggested: Rest Day (${stats.currentStreak} day streak • ${stats.weekRestLogged}/${TARGET_REST_DAYS_PER_WEEK} rest logged)`;
+        }
+        const next = getSuggestedNextWorkout();
+        return next ? `Next suggested: ${next.name} — ${next.focus}` : "All caught up!";
+    }
+
+    async function markWorkoutComplete() {
+        const todayStr = getLocalDateString(todayDate);
+        const now = new Date();
+        const timeStr = now.toTimeString().slice(0, 8);
+        const isRest = selectedWorkoutKey === REST_VALUE;
+        const selectedWorkout = workouts.find(w => w.name === selectedWorkoutKey);
+
+        if (!isRest && !selectedWorkout) return;
+
+        const workoutType = isRest
+            ? "Rest Day: Active Recovery"
+            : `${selectedWorkout.name}: ${selectedWorkout.focus}`;
+        const bodyPart = isRest ? "Rest" : selectedWorkout.focus;
+        const exercisesText = isRest
+            ? "Rest & Recovery"
+            : selectedWorkout.exercises.map(e => e.name).join(", ");
+        const notes = isRest ? "Rest Day" : "";
+
+        const localEntry = {
+            name: workoutType,
+            workoutType,
+            bodyPart,
+            startTime: now.toISOString(),
+            timeCompleted: timeStr,
+            durationSec: 0,
+            durationMin: 0,
+            quality: isRest ? "" : 3,
+            exercises: exercisesText,
+            notes,
+            isRest
+        };
+
+        workoutHistory[todayStr] = localEntry;
+        saveJSON(LS_HISTORY, workoutHistory);
+        selectedCalDate = todayStr;
+        calMonth = todayDate.getMonth();
+        calYear = todayDate.getFullYear();
+
+        renderTodayWorkout();
+        renderCalendar();
+
+        const payload = {
+            action: isRest ? "logRest" : "complete",
+            date: todayStr,
+            time: timeStr,
+            startTime: localEntry.startTime,
+            workout: isRest ? "Rest Day" : selectedWorkout.name,
+            workoutType,
+            bodyPart,
+            durationSec: 0,
+            durationMin: 0,
+            quality: isRest ? "" : 3,
+            exercises: exercisesText,
+            notes,
+            isRest
+        };
+
+        const result = await pushToSheet(payload, localEntry);
+        if (result.synced) {
+            showToast(isRest ? "Rest day logged & saved to Sheet!" : `${selectedWorkout.name} complete & saved to Sheet!`);
+        } else if (result.reason === "no-url") {
+            showToast("Saved locally. Tap ⚙ Sheet to connect Apps Script URL.");
+        } else {
+            showToast("Saved locally — will sync to Sheet when back online.");
+        }
+        renderTodayWorkout();
+    }
+
+    async function undoDateEntry(dateStr) {
+        if (!workoutHistory[dateStr]) return;
+        if (!confirm(`Remove logged entry for ${dateStr}?`)) return;
+        delete workoutHistory[dateStr];
+        saveJSON(LS_HISTORY, workoutHistory);
+        if (dateStr === getLocalDateString(todayDate)) {
+            selectedWorkoutKey = determineDefaultSelectedKey();
+        }
+        renderWorkoutSelector();
+        renderTodayWorkout();
+        renderCalendar();
+
+        const result = await pushToSheet({ action: "undo", date: dateStr }, null);
+        showToast(result.synced ? `Removed ${dateStr} from Google Sheet` : `Removed ${dateStr} locally`);
+    }
+
+    // Calendar rendering
     function renderCalendar() {
+        const stats = getTrainingStats();
+        document.getElementById("stat-streak").textContent = `${stats.currentStreak} day${stats.currentStreak === 1 ? "" : "s"}`;
+        document.getElementById("stat-week-workouts").textContent = `${stats.weekWorkouts} / ${TARGET_WORKOUTS_PER_WEEK}`;
+        document.getElementById("stat-week-rest").textContent = `${stats.weekRestLogged} / ${TARGET_REST_DAYS_PER_WEEK}`;
+
         const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-        document.getElementById('cal-month-year').innerText = `${monthNames[calMonth]} ${calYear}`;
-        const grid = document.getElementById('calendar-grid');
-        grid.innerHTML = `<div class="calendar-day-header">Sun</div><div class="calendar-day-header">Mon</div><div class="calendar-day-header">Tue</div><div class="calendar-day-header">Wed</div><div class="calendar-day-header">Thu</div><div class="calendar-day-header">Fri</div><div class="calendar-day-header">Sat</div>`;
+        document.getElementById("cal-month-year").textContent = `${monthNames[calMonth]} ${calYear}`;
+
+        const grid = document.getElementById("calendar-grid");
+        const dayHeaders = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+            .map(d => `<div class="calendar-day-header">${d}</div>`).join("");
+
         const firstDay = new Date(calYear, calMonth, 1).getDay();
         const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
-        const todayStr = getLocalDateString(new Date());
-        for (let i = 0; i < firstDay; i++) { grid.innerHTML += `<div class="calendar-day empty"></div>`; }
-        for (let i = 1; i <= daysInMonth; i++) {
-            let d = new Date(calYear, calMonth, i);
-            let dateStr = getLocalDateString(d);
-            let isCompleted = !!workoutHistory[dateStr];
-            let isToday = (dateStr === todayStr) ? "today" : "";
-            let completedClass = isCompleted ? "completed" : "";
-            let dot = isCompleted ? `<br><span class="completed-dot"></span>` : "";
-            grid.innerHTML += `<div class="calendar-day ${isToday} ${completedClass}" data-date="${dateStr}">${i}${dot}</div>`;
+        const todayStr = getLocalDateString(todayDate);
+
+        let cells = dayHeaders;
+        for (let i = 0; i < firstDay; i++) {
+            cells += `<div class="calendar-day empty"></div>`;
         }
-        grid.querySelectorAll('.calendar-day[data-date]').forEach(el=>{
-            el.onclick=()=>{
-                const date=el.dataset.date; const h=workoutHistory[date];
-                if(h){ showToast(`${date}: ${h.name||h.WorkoutType||'Done'}`); }
-                else { showToast(`${date}: no workout`); }
+        for (let day = 1; day <= daysInMonth; day++) {
+            const d = new Date(calYear, calMonth, day);
+            const dateStr = getLocalDateString(d);
+            const entry = workoutHistory[dateStr];
+            const isToday = dateStr === todayStr ? "today" : "";
+            const isSelected = dateStr === selectedCalDate ? "selected" : "";
+            let stateClass = "";
+            let dot = "";
+            if (entry) {
+                if (isRestEntry(entry)) {
+                    stateClass = "rest-day";
+                    dot = `<span class="rest-dot"></span>`;
+                } else {
+                    stateClass = "completed";
+                    dot = `<span class="completed-dot"></span>`;
+                }
+            }
+            cells += `<div class="calendar-day ${stateClass} ${isToday} ${isSelected}" data-date="${dateStr}"><span>${day}</span>${dot}</div>`;
+        }
+        grid.innerHTML = cells;
+
+        grid.querySelectorAll(".calendar-day[data-date]").forEach(el => {
+            el.onclick = () => {
+                selectedCalDate = el.dataset.date;
+                grid.querySelectorAll(".calendar-day.selected").forEach(x => x.classList.remove("selected"));
+                el.classList.add("selected");
+                renderDayDetail(selectedCalDate);
             };
         });
+
+        renderDayDetail(selectedCalDate);
+    }
+
+    function renderDayDetail(dateStr) {
+        const box = document.getElementById("day-detail-box");
+        if (!dateStr) {
+            box.className = "day-detail-box";
+            return;
+        }
+        const entry = workoutHistory[dateStr];
+        const parsed = parseLocalDate(dateStr);
+        const niceDate = parsed
+            ? parsed.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })
+            : dateStr;
+
+        if (!entry) {
+            box.className = "day-detail-box show";
+            box.innerHTML = `
+                <div class="day-detail-head">
+                    <strong>${escHtml(niceDate)}</strong>
+                    <span style="color:var(--text-secondary); font-size:0.8rem;">No entry logged</span>
+                </div>`;
+            return;
+        }
+
+        const rest = isRestEntry(entry);
+        box.className = "day-detail-box show";
+        box.innerHTML = `
+            <div class="day-detail-head">
+                <strong>${escHtml(niceDate)} — ${escHtml(entry.workoutType || entry.name)}</strong>
+                <button type="button" class="link-btn" id="detail-remove-btn">Remove</button>
+            </div>
+            <div style="color:var(--text-secondary); font-size:0.82rem;">
+                ${rest ? "Active recovery / rest day" : (entry.bodyPart ? `Focus: ${escHtml(entry.bodyPart)}` : "")}
+                ${entry.timeCompleted ? ` • Time: ${escHtml(entry.timeCompleted)}` : ""}
+            </div>
+            ${!rest && entry.exercises ? `<div style="margin-top:0.35rem; font-size:0.82rem; color:#4b5563;"><strong>Exercises:</strong> ${escHtml(entry.exercises)}</div>` : ""}
+            ${entry.notes ? `<div style="margin-top:0.25rem; font-size:0.82rem; color:#4b5563;"><strong>Notes:</strong> ${escHtml(entry.notes)}</div>` : ""}
+        `;
+        document.getElementById("detail-remove-btn").onclick = () => undoDateEntry(dateStr);
     }
 
     function changeMonth(dir) {
@@ -595,39 +1983,239 @@
         renderCalendar();
     }
 
-    function calculateNeeds() {
-        const w = parseFloat(document.getElementById('weight').value);
-        const targetW = parseFloat(document.getElementById('target-weight').value);
-        const h = parseFloat(document.getElementById('height').value);
-        const a = parseFloat(document.getElementById('age').value);
-        const act = parseFloat(document.getElementById('activity').value);
-        if (!w || !h || !a || !targetW) { alert("Please fill in all fields."); return; }
-        let bmr = (10 * w) + (6.25 * h) - (5 * a) + 5; 
-        let tdee = bmr * act;
-        let finalCals = tdee + 500;
-        const protein = Math.round(w * 2.2); 
-        const water = ((w * 0.035) + 1.0).toFixed(1);
-        document.getElementById('cal-result').innerText = `${Math.round(finalCals)} kcal`;
-        document.getElementById('prot-result').innerText = `${protein}g minimum`;
-        document.getElementById('water-result').innerText = `${water} Liters`;
-        document.getElementById('needs-result').classList.add('active');
+    // Zoom Lightbox Modal with Prev/Next navigation, keyboard & swipe
+    function resetModalMediaElements() {
+        const imgPreview = document.getElementById("imgPreview");
+        const videoPlayer = document.getElementById("videoPlayer");
+        const ytFrame = document.getElementById("ytFrame");
+        const fallback = document.getElementById("videoFallback");
+
+        imgPreview.onload = null;
+        imgPreview.onerror = null;
+        imgPreview.removeAttribute("src");
+        imgPreview.style.display = "none";
+
+        videoPlayer.pause();
+        videoPlayer.removeAttribute("src");
+        videoPlayer.style.display = "none";
+
+        ytFrame.removeAttribute("src");
+        ytFrame.style.display = "none";
+
+        fallback.style.display = "none";
     }
-    let totalCals = 0; let totalProt = 0;
-    function addFood() {
-        const foodKey = document.getElementById('food-select').value;
-        let amount = parseFloat(document.getElementById('food-amount').value);
-        if (!amount) return;
-        const food = foodDB[foodKey];
-        let cals = food.cal * amount;
-        let prot = food.pro * amount;
-        totalCals += cals; totalProt += prot;
-        const tbody = document.getElementById('food-list');
-        const row = document.createElement('tr');
-        row.innerHTML = `<td>${food.name}</td><td>${amount} ${food.unit}</td><td>${Math.round(cals)}</td><td>${Math.round(prot)}g</td>`;
-        tbody.appendChild(row);
-        document.getElementById('total-cals').innerText = Math.round(totalCals);
-        document.getElementById('total-prot').innerText = Math.round(totalProt) + 'g';
-        document.getElementById('food-amount').value = '1';
+
+    function openExerciseModal(idx, preferredMode = "image") {
+        if (!currentExercisesRendered.length) return;
+        const safeIdx = Math.max(0, Math.min(idx, currentExercisesRendered.length - 1));
+        currentModalIdx = safeIdx;
+        const ex = currentExercisesRendered[safeIdx];
+        const resolved = resolveExerciseMedia(ex);
+
+        const modal = document.getElementById("videoModal");
+        const modalBody = document.getElementById("modalBody");
+        const imgPreview = document.getElementById("imgPreview");
+        const videoPlayer = document.getElementById("videoPlayer");
+        const ytFrame = document.getElementById("ytFrame");
+        const fallback = document.getElementById("videoFallback");
+        const origLink = document.getElementById("origLink");
+        const videoLink = document.getElementById("videoLink");
+        const switchBtn = document.getElementById("modalModeSwitchBtn");
+
+        resetModalMediaElements();
+
+        document.getElementById("videoTitle").textContent = ex.name;
+        document.getElementById("modalSetsSub").textContent = `${ex.sets} × ${ex.reps}${ex.focus ? " • " + ex.focus : ""}`;
+        document.getElementById("modalCounter").textContent = `${safeIdx + 1} / ${currentExercisesRendered.length}`;
+        document.getElementById("prevExBtn").disabled = currentExercisesRendered.length <= 1;
+        document.getElementById("nextExBtn").disabled = currentExercisesRendered.length <= 1;
+
+        const descParts = [];
+        if (ex.procedure) descParts.push(ex.procedure);
+        if (ex.equipment) descParts.push(`Equipment: ${ex.equipment}`);
+        if (ex.alternativeFor) descParts.push(`Alt for ${ex.alternativeFor}`);
+        document.getElementById("videoDesc").textContent = descParts.join(" • ");
+
+        const ytSearch = `https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + " proper form")}`;
+        videoLink.href = resolved.video && resolved.video.type === "youtube" ? resolved.video.orig : ytSearch;
+        videoLink.innerHTML = resolved.video && resolved.video.type === "youtube"
+            ? "Watch on YouTube &#8599;"
+            : "Search Form Video on YouTube &#8599;";
+
+        // Choose mode
+        let mode = preferredMode;
+        if (mode === "video" && !resolved.video) mode = "image";
+        if (mode === "image" && !resolved.image && resolved.video) mode = "video";
+        currentModalMode = mode;
+
+        // Mode switcher if BOTH image and video exist
+        if (resolved.image && resolved.video) {
+            switchBtn.style.display = "inline-flex";
+            switchBtn.innerHTML = mode === "image" ? "&#9654; Switch to Video" : "&#128444; View Picture";
+            switchBtn.onclick = () => openExerciseModal(currentModalIdx, mode === "image" ? "video" : "image");
+        } else {
+            switchBtn.style.display = "none";
+            switchBtn.onclick = null;
+        }
+
+        // Source link button
+        if (resolved.image && isSafeUrl(resolved.image.orig)) {
+            origLink.href = resolved.image.orig;
+            origLink.innerHTML = "Open Full Image &#8599;";
+            origLink.style.display = "inline-flex";
+        } else if (resolved.fallbackLink && isSafeUrl(resolved.fallbackLink) && !(resolved.video && resolved.video.type === "youtube")) {
+            origLink.href = resolved.fallbackLink;
+            origLink.innerHTML = "Open Source Link &#8599;";
+            origLink.style.display = "inline-flex";
+        } else {
+            origLink.style.display = "none";
+        }
+
+        if (mode === "video" && resolved.video) {
+            modalBody.classList.add("video-mode");
+            if (resolved.video.type === "youtube") {
+                ytFrame.src = resolved.video.src;
+                ytFrame.style.display = "block";
+            } else {
+                videoPlayer.src = resolved.video.src;
+                videoPlayer.style.display = "block";
+                videoPlayer.play().catch(() => {});
+            }
+        } else if (resolved.image) {
+            modalBody.classList.remove("video-mode");
+            let triedAlt = false;
+            imgPreview.onerror = () => {
+                if (!triedAlt && resolved.altImageSrc) {
+                    triedAlt = true;
+                    imgPreview.src = resolved.altImageSrc;
+                    return;
+                }
+                imgPreview.style.display = "none";
+                fallback.style.display = "block";
+            };
+            imgPreview.alt = `${ex.name} exercise reference`;
+            imgPreview.src = resolved.image.src;
+            imgPreview.style.display = "block";
+        } else {
+            modalBody.classList.remove("video-mode");
+            fallback.style.display = "block";
+        }
+
+        modal.classList.add("open");
+    }
+
+    function stepModal(delta) {
+        if (!currentExercisesRendered.length || currentModalIdx < 0) return;
+        const len = currentExercisesRendered.length;
+        const nextIdx = (currentModalIdx + delta + len) % len;
+        openExerciseModal(nextIdx, currentModalMode);
+    }
+
+    function closeVideoModal() {
+        resetModalMediaElements();
+        currentModalIdx = -1;
+        document.getElementById("videoModal").classList.remove("open");
+    }
+
+    function bindUI() {
+        document.getElementById("complete-btn").onclick = markWorkoutComplete;
+        document.getElementById("undo-today-btn").onclick = () => undoDateEntry(getLocalDateString(todayDate));
+        document.getElementById("prev-month").onclick = () => changeMonth(-1);
+        document.getElementById("next-month").onclick = () => changeMonth(1);
+        document.getElementById("sync-now-btn").onclick = () => syncFromSheet(true);
+
+        document.getElementById("sheet-config-btn").onclick = () => {
+            const panel = document.getElementById("sheet-config-panel");
+            panel.classList.toggle("open");
+            if (panel.classList.contains("open")) {
+                document.getElementById("script-url-input").value = localStorage.getItem(LS_SCRIPT_URL) || GOOGLE_SCRIPT_URL || "";
+            }
+        };
+
+        document.getElementById("save-script-url-btn").onclick = async () => {
+            const val = document.getElementById("script-url-input").value.trim();
+            if (val && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/i.test(val)) {
+                showToast("Paste the deployed Apps Script URL ending with /exec", 4000);
+                return;
+            }
+            localStorage.setItem(LS_SCRIPT_URL, val);
+            document.getElementById("sheet-config-panel").classList.remove("open");
+            await syncFromSheet(true);
+        };
+
+        document.getElementById("workout-type-select").onchange = (e) => {
+            saveSelectedKey(e.target.value);
+            renderTodayWorkout();
+            showToast(e.target.value === REST_VALUE ? "Switched to Rest Day" : `Switched to ${e.target.value}`);
+        };
+
+        document.getElementById("switch-rest-btn").onclick = () => {
+            saveSelectedKey(REST_VALUE);
+            document.getElementById("workout-type-select").value = REST_VALUE;
+            renderTodayWorkout();
+            showToast("Switched to Rest Day — tap Log Rest Day below");
+        };
+
+        document.querySelectorAll(".cat-btn").forEach(b => {
+            b.classList.toggle("active", b.dataset.cat === selectedCategory);
+            b.classList.toggle("inactive", b.dataset.cat !== selectedCategory);
+            b.onclick = () => {
+                selectedCategory = b.dataset.cat;
+                localStorage.setItem(LS_CATEGORY, selectedCategory);
+                document.querySelectorAll(".cat-btn").forEach(x => {
+                    x.classList.toggle("active", x.dataset.cat === selectedCategory);
+                    x.classList.toggle("inactive", x.dataset.cat !== selectedCategory);
+                });
+                renderTodayWorkout();
+            };
+        });
+
+        document.querySelectorAll("#photo-view-toggle .view-btn").forEach(b => {
+            b.classList.toggle("active", b.dataset.view === photoViewMode);
+            b.onclick = () => {
+                photoViewMode = b.dataset.view;
+                localStorage.setItem(LS_PHOTO_VIEW, photoViewMode);
+                applyPhotoViewModeClass();
+            };
+        });
+
+        document.getElementById("closeModalBtn").onclick = closeVideoModal;
+        document.getElementById("prevExBtn").onclick = () => stepModal(-1);
+        document.getElementById("nextExBtn").onclick = () => stepModal(1);
+        document.getElementById("videoModal").onclick = (e) => {
+            if (e.target.id === "videoModal") closeVideoModal();
+        };
+
+        // Keyboard shortcuts for zoom modal
+        document.addEventListener("keydown", (e) => {
+            const modalOpen = document.getElementById("videoModal").classList.contains("open");
+            if (!modalOpen) return;
+            if (e.key === "Escape") closeVideoModal();
+            else if (e.key === "ArrowLeft") stepModal(-1);
+            else if (e.key === "ArrowRight") stepModal(1);
+        });
+
+        // Mobile swipe gestures on modal body
+        const modalBody = document.getElementById("modalBody");
+        modalBody.addEventListener("touchstart", (e) => {
+            touchStartX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].screenX : null;
+        }, { passive: true });
+        modalBody.addEventListener("touchend", (e) => {
+            if (touchStartX === null) return;
+            const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].screenX : touchStartX;
+            const dx = endX - touchStartX;
+            touchStartX = null;
+            if (Math.abs(dx) > 55) stepModal(dx < 0 ? 1 : -1);
+        }, { passive: true });
+    }
+
+    async function init() {
+        selectedWorkoutKey = determineDefaultSelectedKey();
+        bindUI();
+        renderWorkoutSelector();
+        renderTodayWorkout();
+        renderCalendar();
+        await syncFromSheet(false);
     }
 
     init();
